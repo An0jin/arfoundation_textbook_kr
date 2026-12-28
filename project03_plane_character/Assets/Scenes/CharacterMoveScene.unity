@@ -1629,72 +1629,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1622334136}
   m_CullTransparentMesh: 1
---- !u!1 &1649537640
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1649537643}
-  - component: {fileID: 1649537642}
-  - component: {fileID: 1649537641}
-  m_Layer: 0
-  m_Name: ARCharacterApp
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1649537641
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1649537640}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a1ee3ed49c37f1d4dbd97a7ca9f304a6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project03.ARCharacterUIController
-  spawner: {fileID: 1649537642}
-  upButton: {fileID: 1417878439}
-  downButton: {fileID: 984379840}
-  leftButton: {fileID: 2078138006}
-  rightButton: {fileID: 1550537848}
-  deleteButton: {fileID: 659474189}
-  statusText: {fileID: 1829728865}
---- !u!114 &1649537642
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1649537640}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78e26355c88889c47bff44d666ecd089, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project03.ARCharacterSpawner
-  raycastManager: {fileID: 1440198832}
-  playerPrefab: {fileID: 4889052429321367718, guid: 8feb5a3c2e093f14a81cca085d2b815b, type: 3}
---- !u!4 &1649537643
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1649537640}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1829728864
 GameObject:
   m_ObjectHideFlags: 0
@@ -1775,6 +1709,58 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -40, y: -20}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &1877349424
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1877349426}
+  - component: {fileID: 1877349425}
+  m_Layer: 0
+  m_Name: ARCharacterApp
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1877349425
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1877349424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68774be00bfa0df479fe2bb68b09e3f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project03.ARCharacterApp
+  raycastManager: {fileID: 1440198832}
+  playerPrefab: {fileID: 8920118448566401333, guid: 8feb5a3c2e093f14a81cca085d2b815b, type: 3}
+  upButton: {fileID: 1417878439}
+  downButton: {fileID: 984379840}
+  leftButton: {fileID: 2078138006}
+  rightButton: {fileID: 1550537848}
+  deleteButton: {fileID: 659474189}
+  statusText: {fileID: 1829728865}
+--- !u!4 &1877349426
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1877349424}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2048552137
 GameObject:
   m_ObjectHideFlags: 0
@@ -2075,4 +2061,4 @@ SceneRoots:
   - {fileID: 1440198835}
   - {fileID: 424017450}
   - {fileID: 593679272}
-  - {fileID: 1649537643}
+  - {fileID: 1877349426}

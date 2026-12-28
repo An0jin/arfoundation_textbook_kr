@@ -138,7 +138,7 @@ URP 환경에서는 카메라 배경 렌더링 피처를 등록해야 실기기�
    - 하단 중앙 `CaptureButton`: 화면 캡처 버튼
    - 하단 우측 `SwitchCameraButton`: 전/후면 카메라 전환 버튼
    - 하단 좌측 `PreviewThumbnail` (`RawImage`): 방금 촬영한 사진 미리보기
-4. `ARCameraApp` 오브젝트에 단일 책임 원칙(SRP)으로 분리된 3개 스크립트(`ARCameraSwitcher`, `ARPhotoCapturer`, `ARCameraUIController`) 부착 및 참조 연결
+4. `ARCameraApp` 오브젝트에 단일 스크립트 **`ARCameraApp.cs`** 부착 및 참조 연결
 
 ![씬 Hierarchy 구성](images/06_scene_hierarchy.png)
 
@@ -146,68 +146,7 @@ URP 환경에서는 카메라 배경 렌더링 피처를 등록해야 실기기�
 
 ---
 
-## 6. 핵심 스크립트 구조 (단일 책임 원칙, SRP)
-
-하나의 클래스에 카메라 제어·파일 저장·UI 처리를 모두 몰아넣지 않고, 역할별로 3개 클래스로 분리한다.
-
-| 스크립트                                   | 책임                                                                | 의존 대상                          |
-| ------------------------------------------ | ------------------------------------------------------------------- | ---------------------------------- |
-| `Assets/Scripts/ARCameraSwitcher.cs`     | 전/후면 카메라 전환 및 `ARSession.Reset()`                        | `ARSession`, `ARCameraManager` |
-| `Assets/Scripts/ARPhotoCapturer.cs`      | 화면 캡처, PNG 저장, 이전 `Texture2D` 메모리 해제                 | `ScreenCapture`, `System.IO`   |
-| `Assets/Scripts/ARCameraUIController.cs` | 버튼 입력 연결, 캡처 중 `Canvas` 숨김, 상태 텍스트 및 썸네일 표시 | UI 컴포넌트, 위 2개 컨트롤러       |
-
-### 핵심 구현 포인트
-
-1. **UI 제외 캡처**: `ARCameraUIController`가 `uiCanvas.enabled = false`로 숨긴 뒤 `ARPhotoCapturer.CaptureAndSave()` 코루틴(`WaitForEndOfFrame` + `ScreenCapture.CaptureScreenshotAsTexture()`)을 실행하고, 종료 직후 `uiCanvas.enabled = true`로 복구한다.
-2. **네이티브 메모리 누수 방지**: `ARPhotoCapturer`가 직전 `Texture2D`를 보관하고, 새 사진 교체 시와 `OnDestroy()`에서 `Destroy(LastPhoto)`를 호출한다.
-3. **전/후면 카메라 전환**: `ARCameraSwitcher`가 `requestedFacingDirection`을 `World` ↔ `User`로 전환한 뒤 `arSession.Reset()`을 호출해 AR 서브시스템을 재초기화한다.
-4. **Android 13+ 권한 충돌 회피**: `Application.persistentDataPath/Captures/`에 PNG를 저장하여 구형 외부 저장소 권한(`WRITE_EXTERNAL_STORAGE`) 오류를 방지한다.
-
-### 6.1 `ARCameraSwitcher.cs`
-
-```csharp
-using UnityEngine;
-using UnityEngine.XR.ARFoundation;
-
-namespace ARTextbook.Project01
-{
-    /// <summary>
-    /// AR 카메라의 전/후면 전환만 담당한다.
-    /// </summary>
-    public class ARCameraSwitcher : MonoBehaviour
-    {
-        // AR 세션 전체의 트래킹 생명주기를 제어하는 컴포넌트
-        [SerializeField] private ARSession arSession;
-
-        // 기기의 물리 카메라(전/후면 방향, 자동 초점 등)를 제어하는 컴포넌트
-        [SerializeField] private ARCameraManager arCameraManager;
-
-        /// <summary>
-        /// 현재 요청된 카메라 방향을 확인하여 전/후면을 반대로 전환하고, 전환된 방향을 반환한다.
-        /// </summary>
-        public CameraFacingDirection ToggleFacingDirection()
-        {
-            // 현재 전면(User) 카메라 상태라면 후면(World) 카메라로 전환 요청
-            if (arCameraManager.requestedFacingDirection == CameraFacingDirection.User)
-            {
-                arCameraManager.requestedFacingDirection = CameraFacingDirection.World;
-            }
-            // 후면(World) 또는 미지정(None) 상태라면 전면(User) 카메라로 전환 요청
-            else
-            {
-                arCameraManager.requestedFacingDirection = CameraFacingDirection.User;
-            }
-
-            // 카메라 방향 변경 시 기존 공간 트래킹 데이터를 비우고 AR 세션을 재초기화한다.
-            arSession.Reset();
-
-            return arCameraManager.requestedFacingDirection;
-        }
-    }
-}
-```
-
-### 6.2 `ARPhotoCapturer.cs`
+## 6. 핵심 스크립트 (`Assets/Scripts/ARCameraApp.cs`)
 
 ```csharp
 using System;
@@ -215,84 +154,15 @@ using System.Collections;
 using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
-
-namespace ARTextbook.Project01
-{
-    /// <summary>
-    /// 현재 화면 캡처, 비동기 PNG 파일 저장 및 캡처 텍스처 메모리 해제를 담당한다.
-    /// </summary>
-    public class ARPhotoCapturer : MonoBehaviour
-    {
-        public Texture2D LastPhoto { get; private set; }
-        public string LastFileName { get; private set; }
-
-        private void OnDestroy()
-        {
-            // Texture2D는 C# GC가 자동 해제하지 않으므로 오브젝트 파괴 시 직접 해제한다.
-            if (LastPhoto != null)
-            {
-                Destroy(LastPhoto);
-            }
-        }
-
-        /// <summary>
-        /// 프레임 끝에서 화면을 캡처하고, 디스크 쓰기는 비동기로 처리해 UI 끊김을 줄인다.
-        /// </summary>
-        public IEnumerator CaptureAndSave()
-        {
-            yield return new WaitForEndOfFrame();
-
-            Texture2D photo = ScreenCapture.CaptureScreenshotAsTexture();
-
-            // EncodeToPNG는 Unity 메인 스레드 전용 API다.
-            byte[] pngBytes = photo.EncodeToPNG();
-
-            string folderPath = Path.Combine(Application.persistentDataPath, "Captures");
-            Directory.CreateDirectory(folderPath);
-
-            // 밀리초(fff)를 포함해 1초 내 연속 촬영 시 파일명 충돌을 방지한다.
-            string fileName = "AR_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".png";
-            string filePath = Path.Combine(folderPath, fileName);
-
-            // 디스크 쓰기는 비동기(File.WriteAllBytesAsync)로 실행해 메인 스레드 블로킹을 피한다.
-            Task writeTask = File.WriteAllBytesAsync(filePath, pngBytes);
-            while (!writeTask.IsCompleted)
-            {
-                yield return null;
-            }
-
-            if (LastPhoto != null)
-            {
-                Destroy(LastPhoto);
-            }
-
-            LastPhoto = photo;
-            LastFileName = fileName;
-        }
-    }
-}
-```
-
-### 6.3 `ARCameraUIController.cs`
-
-```csharp
-using System.Collections;
-using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
 
 namespace ARTextbook.Project01
 {
-    /// <summary>
-    /// 버튼 입력과 화면 UI(상태 텍스트, 미리보기, 캡처 중 캔버스 숨김 및 연타 방지)만 담당한다.
-    /// </summary>
-    public class ARCameraUIController : MonoBehaviour
+    public class ARCameraApp : MonoBehaviour
     {
-        [Header("Controllers")]
-        [SerializeField] private ARCameraSwitcher cameraSwitcher;
-        [SerializeField] private ARPhotoCapturer photoCapturer;
-
-        [Header("UI References")]
+        [SerializeField] private ARSession arSession;
+        [SerializeField] private ARCameraManager arCameraManager;
         [SerializeField] private Canvas uiCanvas;
         [SerializeField] private Button captureButton;
         [SerializeField] private Button switchCameraButton;
@@ -300,58 +170,70 @@ namespace ARTextbook.Project01
         [SerializeField] private Text statusText;
 
         private bool isCapturing;
+        private Texture2D lastPhoto;
 
         private void Start()
         {
             captureButton.onClick.AddListener(OnClickCapture);
             switchCameraButton.onClick.AddListener(OnClickSwitchCamera);
             previewThumbnail.gameObject.SetActive(false);
+            statusText.text = "AR Camera Ready";
         }
 
         private void OnDestroy()
         {
             captureButton.onClick.RemoveListener(OnClickCapture);
             switchCameraButton.onClick.RemoveListener(OnClickSwitchCamera);
+            if (lastPhoto != null) Destroy(lastPhoto); // Texture2D 메모리 직접 해제
         }
 
         public void OnClickSwitchCamera()
         {
-            // requestedFacingDirection은 전환 '요청' 값이므로 상태 문구에도 요청임을 명확히 표시한다.
-            CameraFacingDirection requested = cameraSwitcher.ToggleFacingDirection();
-
-            if (requested == CameraFacingDirection.User)
+            if (arCameraManager.requestedFacingDirection == CameraFacingDirection.User)
             {
-                statusText.text = "Camera Requested: Front (User)";
+                arCameraManager.requestedFacingDirection = CameraFacingDirection.World;
+                statusText.text = "Camera Requested: Rear (World)";
             }
             else
             {
-                statusText.text = "Camera Requested: Rear (World)";
+                arCameraManager.requestedFacingDirection = CameraFacingDirection.User;
+                statusText.text = "Camera Requested: Front (User)";
             }
+
+            arSession.Reset(); // 방향 변경 시 AR 트래킹 재초기화
         }
 
         public void OnClickCapture()
         {
-            // 캡처 진행 중에는 연타를 막아 코루틴 중복 실행을 방지한다.
-            if (isCapturing)
-            {
-                return;
-            }
-
-            StartCoroutine(CaptureSequence());
+            if (isCapturing) return; // 촬영 중 연타 방지
+            StartCoroutine(CaptureAndSave());
         }
 
-        private IEnumerator CaptureSequence()
+        private IEnumerator CaptureAndSave()
         {
             isCapturing = true;
             captureButton.interactable = false;
 
-            uiCanvas.enabled = false;
-            yield return StartCoroutine(photoCapturer.CaptureAndSave());
+            uiCanvas.enabled = false; // UI 버튼이 사진에 찍히지 않게 숨김
+            yield return new WaitForEndOfFrame();
+            Texture2D photo = ScreenCapture.CaptureScreenshotAsTexture();
             uiCanvas.enabled = true;
 
-            previewThumbnail.texture = photoCapturer.LastPhoto;
+            byte[] pngBytes = photo.EncodeToPNG();
+            string dir = Path.Combine(Application.persistentDataPath, "Captures");
+            Directory.CreateDirectory(dir);
+            string fileName = "AR_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".png";
+
+            // 디스크 쓰기는 비동기로 실행해 화면 끊김 방지
+            Task writeTask = File.WriteAllBytesAsync(Path.Combine(dir, fileName), pngBytes);
+            while (!writeTask.IsCompleted) yield return null;
+
+            if (lastPhoto != null) Destroy(lastPhoto);
+            lastPhoto = photo;
+
+            previewThumbnail.texture = photo;
             previewThumbnail.gameObject.SetActive(true);
-            statusText.text = "Saved: " + photoCapturer.LastFileName;
+            statusText.text = "Saved: " + fileName;
 
             captureButton.interactable = true;
             isCapturing = false;

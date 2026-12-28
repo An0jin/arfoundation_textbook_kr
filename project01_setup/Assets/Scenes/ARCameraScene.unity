@@ -1175,85 +1175,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1533013031
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1533013035}
-  - component: {fileID: 1533013034}
-  - component: {fileID: 1533013033}
-  - component: {fileID: 1533013032}
-  m_Layer: 0
-  m_Name: ARCameraApp
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1533013032
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1533013031}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 24236888fcc802d45bd596cc5399dad9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project01.ARCameraUIController
-  cameraSwitcher: {fileID: 1533013034}
-  photoCapturer: {fileID: 1533013033}
-  uiCanvas: {fileID: 1760605519}
-  captureButton: {fileID: 376917695}
-  switchCameraButton: {fileID: 879041406}
-  previewThumbnail: {fileID: 853075453}
-  statusText: {fileID: 1142061735}
---- !u!114 &1533013033
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1533013031}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a92d7c70f212f4844acbd04f6b5c7a7d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project01.ARPhotoCapturer
---- !u!114 &1533013034
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1533013031}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c227e717aa60cbd46b4f177b08e7d0cd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project01.ARCameraSwitcher
-  arSession: {fileID: 1380149964}
-  arCameraManager: {fileID: 199531982}
---- !u!4 &1533013035
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1533013031}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1668648986
 GameObject:
   m_ObjectHideFlags: 0
@@ -1491,6 +1412,57 @@ MonoBehaviour:
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
   m_PresetInfoIsWorld: 0
+--- !u!1 &2114727815
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2114727817}
+  - component: {fileID: 2114727816}
+  m_Layer: 0
+  m_Name: ARCameraApp
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2114727816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2114727815}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b352b53c5c7e984bafbaa5f16b5e7f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project01.ARCameraApp
+  arSession: {fileID: 1380149964}
+  arCameraManager: {fileID: 199531982}
+  uiCanvas: {fileID: 1760605519}
+  captureButton: {fileID: 376917695}
+  switchCameraButton: {fileID: 879041406}
+  previewThumbnail: {fileID: 853075453}
+  statusText: {fileID: 1142061735}
+--- !u!4 &2114727817
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2114727815}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -1500,4 +1472,4 @@ SceneRoots:
   - {fileID: 1743197870}
   - {fileID: 1220735120}
   - {fileID: 1760605518}
-  - {fileID: 1533013035}
+  - {fileID: 2114727817}

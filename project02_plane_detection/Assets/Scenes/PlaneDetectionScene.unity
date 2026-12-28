@@ -283,7 +283,7 @@ Transform:
   - {fileID: 546589767}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &416028781
+--- !u!1 &296722585
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -291,10 +291,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 416028785}
-  - component: {fileID: 416028784}
-  - component: {fileID: 416028783}
-  - component: {fileID: 416028782}
+  - component: {fileID: 296722587}
+  - component: {fileID: 296722586}
   m_Layer: 0
   m_Name: ARPlacementApp
   m_TagString: Untagged
@@ -302,58 +300,32 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &416028782
+--- !u!114 &296722586
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 416028781}
+  m_GameObject: {fileID: 296722585}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b7e54e710ff76494fb394e2ad93f626d, type: 3}
+  m_Script: {fileID: 11500000, guid: 0ddae09e3a55d9046a623ebdd230ed00, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project02.ARPlacementUIController
-  planeVisibilityController: {fileID: 416028784}
-  objectPlacer: {fileID: 416028783}
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project02.ARPlanePlacementApp
+  planeManager: {fileID: 146632668}
+  raycastManager: {fileID: 146632667}
+  objectPrefab: {fileID: 5255552489326103593, guid: e5f9c05d9dc3233429cec8a3862768ef, type: 3}
   togglePlanesButton: {fileID: 778423136}
   togglePlanesButtonText: {fileID: 708590002}
   clearObjectsButton: {fileID: 1389055215}
   statusText: {fileID: 1779288591}
---- !u!114 &416028783
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 416028781}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 04ea5a9e7183ecf42ad4ed04505a349b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project02.ARObjectPlacer
-  raycastManager: {fileID: 146632667}
-  objectPrefab: {fileID: 5255552489326103593, guid: e5f9c05d9dc3233429cec8a3862768ef, type: 3}
---- !u!114 &416028784
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 416028781}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 58d2a9a8da95a5a42adb72d104dc2217, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project02.ARPlaneVisibilityController
-  planeManager: {fileID: 146632668}
---- !u!4 &416028785
+--- !u!4 &296722587
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 416028781}
+  m_GameObject: {fileID: 296722585}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -1554,4 +1526,4 @@ SceneRoots:
   - {fileID: 146632670}
   - {fileID: 134376112}
   - {fileID: 1136181813}
-  - {fileID: 416028785}
+  - {fileID: 296722587}

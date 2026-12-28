@@ -89,7 +89,7 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥·벽
    - 상단 `StatusPanel / StatusText`: 인식된 평면 수 및 배치된 오브젝트 수 실시간 표시
    - 하단 좌측 `TogglePlanesButton`: 평면 표시 On/Off 전환
    - 하단 우측 `ClearObjectsButton`: 배치된 오브젝트 일괄 삭제
-4. `ARPlacementApp` 오브젝트에 SRP 3개 스크립트(`ARPlaneVisibilityController`, `ARObjectPlacer`, `ARPlacementUIController`) 부착 및 참조 연결
+4. `ARPlacementApp` 오브젝트에 단일 스크립트 **`ARPlanePlacementApp.cs`** 부착 및 참조 연결
 
 ![씬 Hierarchy 구성](images/01_plane_scene_hierarchy.png)
 
@@ -99,264 +99,110 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥·벽
 
 ---
 
-## 4. 핵심 스크립트 구조 (단일 책임 원칙, SRP)
-
-| 스크립트 | 책임 | 의존 대상 |
-|---|---|---|
-| `Assets/Scripts/ARPlaneVisibilityController.cs` | `trackablesChanged` 수신, 평면 개수 제공, 평면 표시 On/Off 토글 | `ARPlaneManager` |
-| `Assets/Scripts/ARObjectPlacer.cs` | 터치/클릭 입력 → `ARRaycastManager.Raycast` → 프리팹 생성 및 일괄 삭제 | `ARRaycastManager`, `InputSystem`, `EventSystem` |
-| `Assets/Scripts/ARPlacementUIController.cs` | 버튼 클릭 처리 및 상태 텍스트 갱신 | UI 컴포넌트, 위 2개 컨트롤러 |
-
-### 4.1 `ARPlaneVisibilityController.cs`
-
-```csharp
-using UnityEngine;
-using UnityEngine.XR.ARFoundation;
-using UnityEngine.XR.ARSubsystems;
-
-namespace ARTextbook.Project02
-{
-    /// <summary>
-    /// 인식된 평면의 표시 여부(On/Off)와 바닥(Floor)/벽면(Wall) 판정 개수를 관리한다.
-    /// 평면이 변경될 때(trackablesChanged)만 개수를 다시 세어 매 프레임 순회를 방지한다.
-    /// </summary>
-    public class ARPlaneVisibilityController : MonoBehaviour
-    {
-        [SerializeField] private ARPlaneManager planeManager;
-
-        public bool IsPlaneVisible { get; private set; } = true;
-        public int FloorCount { get; private set; }
-        public int WallCount { get; private set; }
-
-        private void OnEnable()
-        {
-            planeManager.trackablesChanged.AddListener(OnPlanesChanged);
-            RecalculatePlaneCounts();
-        }
-
-        private void OnDisable()
-        {
-            planeManager.trackablesChanged.RemoveListener(OnPlanesChanged);
-        }
-
-        // 평면이 추가·수정·삭제될 때만 호출된다.
-        private void OnPlanesChanged(ARTrackablesChangedEventArgs<ARPlane> args)
-        {
-            for (int i = 0; i < args.added.Count; i++)
-            {
-                args.added[i].gameObject.SetActive(IsPlaneVisible);
-            }
-
-            RecalculatePlaneCounts();
-        }
-
-        public bool TogglePlaneVisibility()
-        {
-            IsPlaneVisible = !IsPlaneVisible;
-
-            foreach (ARPlane plane in planeManager.trackables)
-            {
-                plane.gameObject.SetActive(IsPlaneVisible);
-            }
-
-            return IsPlaneVisible;
-        }
-
-        // 바닥(HorizontalUp)과 벽면(Vertical) 개수를 이벤트 시점에만 갱신한다.
-        private void RecalculatePlaneCounts()
-        {
-            int floors = 0;
-            int walls = 0;
-
-            foreach (ARPlane plane in planeManager.trackables)
-            {
-                if (plane.alignment == PlaneAlignment.HorizontalUp)
-                {
-                    floors++;
-                }
-                else if (plane.alignment == PlaneAlignment.Vertical)
-                {
-                    walls++;
-                }
-            }
-
-            FloorCount = floors;
-            WallCount = walls;
-        }
-    }
-}
-```
-
-### 4.2 `ARObjectPlacer.cs`
+## 4. 핵심 스크립트 (`Assets/Scripts/ARPlanePlacementApp.cs`)
 
 ```csharp
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
 namespace ARTextbook.Project02
 {
-    /// <summary>
-    /// 화면 터치(또는 마우스 클릭) 위치로 AR Raycast를 쏴서 인식된 평면 위에 3D 오브젝트를 배치한다.
-    /// </summary>
-    public class ARObjectPlacer : MonoBehaviour
+    public class ARPlanePlacementApp : MonoBehaviour
     {
+        [SerializeField] private ARPlaneManager planeManager;
         [SerializeField] private ARRaycastManager raycastManager;
         [SerializeField] private GameObject objectPrefab;
-
-        private readonly List<ARRaycastHit> raycastHits = new List<ARRaycastHit>();
-        private readonly List<GameObject> spawnedObjects = new List<GameObject>();
-
-        public int PlacedCount
-        {
-            get { return spawnedObjects.Count; }
-        }
-
-        private void Update()
-        {
-            Pointer pointer = Pointer.current;
-            if (pointer == null || !pointer.press.wasPressedThisFrame)
-            {
-                return;
-            }
-
-            // 모바일 실기기 터치 ID까지 고려해 UI 버튼 위 터치를 정확히 차단한다.
-            if (IsPointerOverUI())
-            {
-                return;
-            }
-
-            Vector2 touchPosition = pointer.position.ReadValue();
-            TryPlaceObject(touchPosition);
-        }
-
-        private bool IsPointerOverUI()
-        {
-            if (EventSystem.current == null)
-            {
-                return false;
-            }
-
-            // Android/iOS 터치스크린에서는 primaryTouch의 touchId를 넘겨야 UI 뒤 바닥 터치를 막을 수 있다.
-            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
-            {
-                int touchId = Touchscreen.current.primaryTouch.touchId.ReadValue();
-                return EventSystem.current.IsPointerOverGameObject(touchId);
-            }
-
-            return EventSystem.current.IsPointerOverGameObject();
-        }
-
-        private void TryPlaceObject(Vector2 screenPosition)
-        {
-            bool hit = raycastManager.Raycast(screenPosition, raycastHits, TrackableType.PlaneWithinPolygon);
-            if (!hit)
-            {
-                return;
-            }
-
-            Pose hitPose = raycastHits[0].pose;
-            GameObject created = Instantiate(objectPrefab, hitPose.position, hitPose.rotation);
-            spawnedObjects.Add(created);
-        }
-
-        public void ClearAllPlacedObjects()
-        {
-            for (int i = 0; i < spawnedObjects.Count; i++)
-            {
-                if (spawnedObjects[i] != null)
-                {
-                    Destroy(spawnedObjects[i]);
-                }
-            }
-
-            spawnedObjects.Clear();
-        }
-    }
-}
-```
-
-### 4.3 `ARPlacementUIController.cs`
-
-```csharp
-using UnityEngine;
-using UnityEngine.UI;
-
-namespace ARTextbook.Project02
-{
-    /// <summary>
-    /// 평면 표시 토글 버튼, 배치 초기화 버튼, 상태 텍스트 UI만 담당한다.
-    /// 수치가 변했을 때만 텍스트를 갱신해 매 프레임 문자열 GC 할당을 방지한다.
-    /// </summary>
-    public class ARPlacementUIController : MonoBehaviour
-    {
-        [Header("Controllers")]
-        [SerializeField] private ARPlaneVisibilityController planeVisibilityController;
-        [SerializeField] private ARObjectPlacer objectPlacer;
-
-        [Header("UI References")]
         [SerializeField] private Button togglePlanesButton;
         [SerializeField] private Text togglePlanesButtonText;
         [SerializeField] private Button clearObjectsButton;
         [SerializeField] private Text statusText;
 
-        private int lastFloorCount = -1;
-        private int lastWallCount = -1;
-        private int lastPlacedCount = -1;
+        private readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
+        private readonly List<GameObject> spawned = new List<GameObject>();
+        private bool isPlaneVisible = true;
+        private int floorCount;
+        private int wallCount;
 
         private void Start()
         {
             togglePlanesButton.onClick.AddListener(OnClickTogglePlanes);
             clearObjectsButton.onClick.AddListener(OnClickClearObjects);
-            UpdateButtonLabel(planeVisibilityController.IsPlaneVisible);
+            planeManager.trackablesChanged.AddListener(OnPlanesChanged);
+            UpdateUI();
         }
 
         private void OnDestroy()
         {
             togglePlanesButton.onClick.RemoveListener(OnClickTogglePlanes);
             clearObjectsButton.onClick.RemoveListener(OnClickClearObjects);
+            planeManager.trackablesChanged.RemoveListener(OnPlanesChanged);
         }
 
         private void Update()
         {
-            int floors = planeVisibilityController.FloorCount;
-            int walls = planeVisibilityController.WallCount;
-            int placed = objectPlacer.PlacedCount;
+            HandlePlacementTap();
+        }
 
-            // 값이 바뀐 프레임에만 문자열을 새로 만들어 GC 낭비를 막는다.
-            if (floors != lastFloorCount || walls != lastWallCount || placed != lastPlacedCount)
+        private void HandlePlacementTap()
+        {
+            Pointer pointer = Pointer.current;
+            if (pointer == null || !pointer.press.wasPressedThisFrame || IsPointerOverUI()) return;
+
+            // 인식된 평면 다각형 내부를 터치했을 때만 배치
+            if (!raycastManager.Raycast(pointer.position.ReadValue(), hits, TrackableType.PlaneWithinPolygon)) return;
+
+            Pose pose = hits[0].pose;
+            spawned.Add(Instantiate(objectPrefab, pose.position, pose.rotation));
+            UpdateUI();
+        }
+
+        private void OnPlanesChanged(ARTrackablesChangedEventArgs<ARPlane> args)
+        {
+            for (int i = 0; i < args.added.Count; i++)
+                args.added[i].gameObject.SetActive(isPlaneVisible);
+
+            floorCount = 0;
+            wallCount = 0;
+            foreach (ARPlane plane in planeManager.trackables)
             {
-                lastFloorCount = floors;
-                lastWallCount = walls;
-                lastPlacedCount = placed;
-                statusText.text = "Floor: " + floors + " | Wall: " + walls + " | Placed: " + placed;
+                if (plane.alignment == PlaneAlignment.HorizontalUp) floorCount++;
+                else if (plane.alignment == PlaneAlignment.Vertical) wallCount++;
             }
+            UpdateUI();
         }
 
         public void OnClickTogglePlanes()
         {
-            bool visible = planeVisibilityController.TogglePlaneVisibility();
-            UpdateButtonLabel(visible);
+            isPlaneVisible = !isPlaneVisible;
+            foreach (ARPlane plane in planeManager.trackables)
+                plane.gameObject.SetActive(isPlaneVisible);
+            UpdateUI();
         }
 
         public void OnClickClearObjects()
         {
-            objectPlacer.ClearAllPlacedObjects();
+            for (int i = 0; i < spawned.Count; i++) Destroy(spawned[i]);
+            spawned.Clear();
+            UpdateUI();
         }
 
-        private void UpdateButtonLabel(bool visible)
+        private bool IsPointerOverUI()
         {
-            if (visible)
-            {
-                togglePlanesButtonText.text = "HIDE PLANES";
-            }
-            else
-            {
-                togglePlanesButtonText.text = "SHOW PLANES";
-            }
+            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
+                return EventSystem.current.IsPointerOverGameObject(Touchscreen.current.primaryTouch.touchId.ReadValue());
+            return EventSystem.current.IsPointerOverGameObject();
+        }
+
+        private void UpdateUI()
+        {
+            if (isPlaneVisible) togglePlanesButtonText.text = "HIDE PLANES";
+            else togglePlanesButtonText.text = "SHOW PLANES";
+            statusText.text = "Floor: " + floorCount + " | Wall: " + wallCount + " | Placed: " + spawned.Count;
         }
     }
 }

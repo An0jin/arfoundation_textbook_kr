@@ -10,9 +10,9 @@ GameObject:
   m_Component:
   - component: {fileID: 8704260477168554387}
   - component: {fileID: 7040445111410471088}
-  - component: {fileID: 4889052429321367718}
   - component: {fileID: 316855414058978426}
   - component: {fileID: 5446586656403147587}
+  - component: {fileID: 8920118448566401333}
   m_Layer: 2
   m_Name: ARRobot
   m_TagString: Untagged
@@ -60,22 +60,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!114 &4889052429321367718
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1311587922901297505}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 37230f6c069330546b8bc554f94bfa38, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project03.Player
-  moveSpeed: 0.6
-  stepDistance: 0.25
-  wallCheckDistance: 0.18
-  rayOriginHeight: 0.12
 --- !u!54 &316855414058978426
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -124,6 +108,18 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.1, y: 0.24, z: 0.08}
   m_Center: {x: 0, y: 0.12, z: 0}
+--- !u!114 &8920118448566401333
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1311587922901297505}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37230f6c069330546b8bc554f94bfa38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project03.Player
 --- !u!1 &3597839437023404751
 GameObject:
   m_ObjectHideFlags: 0
