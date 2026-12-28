@@ -27,9 +27,26 @@ namespace ARTextbook.Project03
             Pointer pointer = Pointer.current;
             if (pointer == null || !pointer.press.wasPressedThisFrame) return;
 
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+            if (IsPointerOverUI()) return;
 
             TrySpawnOnFloor(pointer.position.ReadValue());
+        }
+
+        private bool IsPointerOverUI()
+        {
+            if (EventSystem.current == null)
+            {
+                return false;
+            }
+
+            // Android/iOS 터치스크린에서는 touchId를 넘겨야 UI 버튼 뒤 바닥 터치를 막을 수 있다.
+            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
+            {
+                int touchId = Touchscreen.current.primaryTouch.touchId.ReadValue();
+                return EventSystem.current.IsPointerOverGameObject(touchId);
+            }
+
+            return EventSystem.current.IsPointerOverGameObject();
         }
 
         private void TrySpawnOnFloor(Vector2 screenPosition)
@@ -39,7 +56,6 @@ namespace ARTextbook.Project03
                 return;
             }
 
-            // 바닥(HorizontalUp) 평면일 때만 생성하고, 벽면이면 안내 메시지 표시
             ARPlane hitPlane = raycastHits[0].trackable as ARPlane;
             if (hitPlane == null) return;
 

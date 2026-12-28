@@ -118,18 +118,20 @@ namespace ARTextbook.Project02
 {
     /// <summary>
     /// 인식된 평면의 표시 여부(On/Off)와 바닥(Floor)/벽면(Wall) 판정 개수를 관리한다.
+    /// 평면이 변경될 때(trackablesChanged)만 개수를 다시 세어 매 프레임 순회를 방지한다.
     /// </summary>
     public class ARPlaneVisibilityController : MonoBehaviour
     {
         [SerializeField] private ARPlaneManager planeManager;
 
-        // 시작 시 평면을 화면에 표시한다.
         public bool IsPlaneVisible { get; private set; } = true;
+        public int FloorCount { get; private set; }
+        public int WallCount { get; private set; }
 
         private void OnEnable()
         {
-            // 새 평면이 인식될 때 호출되는 이벤트 등록
             planeManager.trackablesChanged.AddListener(OnPlanesChanged);
+            RecalculatePlaneCounts();
         }
 
         private void OnDisable()
@@ -137,16 +139,17 @@ namespace ARTextbook.Project02
             planeManager.trackablesChanged.RemoveListener(OnPlanesChanged);
         }
 
-        // 새로 생긴 평면에도 현재 표시 상태를 똑같이 적용한다.
+        // 평면이 추가·수정·삭제될 때만 호출된다.
         private void OnPlanesChanged(ARTrackablesChangedEventArgs<ARPlane> args)
         {
             for (int i = 0; i < args.added.Count; i++)
             {
                 args.added[i].gameObject.SetActive(IsPlaneVisible);
             }
+
+            RecalculatePlaneCounts();
         }
 
-        // 버튼 클릭 시 모든 평면을 한 번에 켜거나 끈다.
         public bool TogglePlaneVisibility()
         {
             IsPlaneVisible = !IsPlaneVisible;
@@ -159,32 +162,26 @@ namespace ARTextbook.Project02
             return IsPlaneVisible;
         }
 
-        // 바닥(수평 위쪽: HorizontalUp)으로 판정된 평면 개수를 반환한다.
-        public int GetFloorCount()
+        // 바닥(HorizontalUp)과 벽면(Vertical) 개수를 이벤트 시점에만 갱신한다.
+        private void RecalculatePlaneCounts()
         {
-            int count = 0;
+            int floors = 0;
+            int walls = 0;
+
             foreach (ARPlane plane in planeManager.trackables)
             {
                 if (plane.alignment == PlaneAlignment.HorizontalUp)
                 {
-                    count++;
+                    floors++;
                 }
-            }
-            return count;
-        }
-
-        // 벽면(수직: Vertical)으로 판정된 평면 개수를 반환한다.
-        public int GetWallCount()
-        {
-            int count = 0;
-            foreach (ARPlane plane in planeManager.trackables)
-            {
-                if (plane.alignment == PlaneAlignment.Vertical)
+                else if (plane.alignment == PlaneAlignment.Vertical)
                 {
-                    count++;
+                    walls++;
                 }
             }
-            return count;
+
+            FloorCount = floors;
+            WallCount = walls;
         }
     }
 }
@@ -207,19 +204,12 @@ namespace ARTextbook.Project02
     /// </summary>
     public class ARObjectPlacer : MonoBehaviour
     {
-        // 현실 평면과의 교차점을 계산하는 AR Foundation 컴포넌트
         [SerializeField] private ARRaycastManager raycastManager;
-
-        // 터치한 평면 위에 생성할 3D 오브젝트 프리팹
         [SerializeField] private GameObject objectPrefab;
 
-        // 매 프레임 새 리스트를 만들지 않도록(GC 방지) Raycast 결과를 재사용하는 리스트
         private readonly List<ARRaycastHit> raycastHits = new List<ARRaycastHit>();
-
-        // 씬에 배치한 오브젝트들을 일괄 삭제하기 위해 보관하는 리스트
         private readonly List<GameObject> spawnedObjects = new List<GameObject>();
 
-        // 현재까지 배치된 오브젝트 개수
         public int PlacedCount
         {
             get { return spawnedObjects.Count; }
@@ -227,21 +217,14 @@ namespace ARTextbook.Project02
 
         private void Update()
         {
-            // Pointer.current는 모바일 터치와 에디터 마우스 클릭을 모두 지원한다.
             Pointer pointer = Pointer.current;
-            if (pointer == null)
+            if (pointer == null || !pointer.press.wasPressedThisFrame)
             {
                 return;
             }
 
-            // 화면을 막 누른 프레임에만 배치 시도
-            if (!pointer.press.wasPressedThisFrame)
-            {
-                return;
-            }
-
-            // UI 버튼을 누른 경우에는 3D 오브젝트를 배치하지 않는다.
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            // 모바일 실기기 터치 ID까지 고려해 UI 버튼 위 터치를 정확히 차단한다.
+            if (IsPointerOverUI())
             {
                 return;
             }
@@ -250,27 +233,36 @@ namespace ARTextbook.Project02
             TryPlaceObject(touchPosition);
         }
 
-        /// <summary>
-        /// 화면 좌표로 AR Raycast를 발사해 인식된 평면 다각형 내부에 맞으면 프리팹을 생성한다.
-        /// </summary>
+        private bool IsPointerOverUI()
+        {
+            if (EventSystem.current == null)
+            {
+                return false;
+            }
+
+            // Android/iOS 터치스크린에서는 primaryTouch의 touchId를 넘겨야 UI 뒤 바닥 터치를 막을 수 있다.
+            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
+            {
+                int touchId = Touchscreen.current.primaryTouch.touchId.ReadValue();
+                return EventSystem.current.IsPointerOverGameObject(touchId);
+            }
+
+            return EventSystem.current.IsPointerOverGameObject();
+        }
+
         private void TryPlaceObject(Vector2 screenPosition)
         {
-            // TrackableType.PlaneWithinPolygon: 실제 인식된 평면 경계 안쪽만 히트로 인정한다.
             bool hit = raycastManager.Raycast(screenPosition, raycastHits, TrackableType.PlaneWithinPolygon);
             if (!hit)
             {
                 return;
             }
 
-            // 가장 가까운 첫 번째 교차점의 위치와 회전을 가져온다.
             Pose hitPose = raycastHits[0].pose;
             GameObject created = Instantiate(objectPrefab, hitPose.position, hitPose.rotation);
             spawnedObjects.Add(created);
         }
 
-        /// <summary>
-        /// 지금까지 배치한 모든 3D 오브젝트를 씬에서 삭제한다.
-        /// </summary>
         public void ClearAllPlacedObjects()
         {
             for (int i = 0; i < spawnedObjects.Count; i++)
@@ -297,6 +289,7 @@ namespace ARTextbook.Project02
 {
     /// <summary>
     /// 평면 표시 토글 버튼, 배치 초기화 버튼, 상태 텍스트 UI만 담당한다.
+    /// 수치가 변했을 때만 텍스트를 갱신해 매 프레임 문자열 GC 할당을 방지한다.
     /// </summary>
     public class ARPlacementUIController : MonoBehaviour
     {
@@ -310,6 +303,10 @@ namespace ARTextbook.Project02
         [SerializeField] private Button clearObjectsButton;
         [SerializeField] private Text statusText;
 
+        private int lastFloorCount = -1;
+        private int lastWallCount = -1;
+        private int lastPlacedCount = -1;
+
         private void Start()
         {
             togglePlanesButton.onClick.AddListener(OnClickTogglePlanes);
@@ -317,12 +314,26 @@ namespace ARTextbook.Project02
             UpdateButtonLabel(planeVisibilityController.IsPlaneVisible);
         }
 
+        private void OnDestroy()
+        {
+            togglePlanesButton.onClick.RemoveListener(OnClickTogglePlanes);
+            clearObjectsButton.onClick.RemoveListener(OnClickClearObjects);
+        }
+
         private void Update()
         {
-            // 현재 인식된 바닥(Floor) 수, 벽면(Wall) 수, 배치된 오브젝트 수를 실시간으로 표시한다.
-            statusText.text = "Floor: " + planeVisibilityController.GetFloorCount()
-                + " | Wall: " + planeVisibilityController.GetWallCount()
-                + " | Placed: " + objectPlacer.PlacedCount;
+            int floors = planeVisibilityController.FloorCount;
+            int walls = planeVisibilityController.WallCount;
+            int placed = objectPlacer.PlacedCount;
+
+            // 값이 바뀐 프레임에만 문자열을 새로 만들어 GC 낭비를 막는다.
+            if (floors != lastFloorCount || walls != lastWallCount || placed != lastPlacedCount)
+            {
+                lastFloorCount = floors;
+                lastWallCount = walls;
+                lastPlacedCount = placed;
+                statusText.text = "Floor: " + floors + " | Wall: " + walls + " | Placed: " + placed;
+            }
         }
 
         public void OnClickTogglePlanes()

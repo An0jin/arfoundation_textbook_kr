@@ -5,6 +5,7 @@ namespace ARTextbook.Project03
 {
     /// <summary>
     /// 일반 Button.onClick.AddListener로 Player 이동 및 삭제 버튼, 상태 텍스트를 제어한다.
+    /// 메시지가 변했을 때만 UI 텍스트를 갱신한다.
     /// </summary>
     public class ARCharacterUIController : MonoBehaviour
     {
@@ -20,6 +21,8 @@ namespace ARTextbook.Project03
         [SerializeField] private Button deleteButton;
         [SerializeField] private Text statusText;
 
+        private string lastDisplayedMessage = "";
+
         private void Start()
         {
             upButton.onClick.AddListener(OnClickUp);
@@ -29,15 +32,31 @@ namespace ARTextbook.Project03
             deleteButton.onClick.AddListener(OnClickDelete);
         }
 
+        private void OnDestroy()
+        {
+            upButton.onClick.RemoveListener(OnClickUp);
+            downButton.onClick.RemoveListener(OnClickDown);
+            leftButton.onClick.RemoveListener(OnClickLeft);
+            rightButton.onClick.RemoveListener(OnClickRight);
+            deleteButton.onClick.RemoveListener(OnClickDelete);
+        }
+
         private void Update()
         {
+            string message;
             if (spawner.CurrentPlayer != null && spawner.CurrentPlayer.IsBlockedByWall)
             {
-                statusText.text = "Blocked by Wall!";
+                message = "Blocked by Wall!";
             }
             else
             {
-                statusText.text = spawner.LastMessage;
+                message = spawner.LastMessage;
+            }
+
+            if (message != lastDisplayedMessage)
+            {
+                lastDisplayedMessage = message;
+                statusText.text = message;
             }
         }
 

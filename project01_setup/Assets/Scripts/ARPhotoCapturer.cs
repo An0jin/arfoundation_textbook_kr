@@ -1,19 +1,17 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace ARTextbook.Project01
 {
     /// <summary>
-    /// 현재 화면 캡처, PNG 파일 저장 및 캡처 텍스처 메모리 해제를 담당한다.
+    /// 현재 화면 캡처, 비동기 PNG 파일 저장 및 캡처 텍스처 메모리 해제를 담당한다.
     /// </summary>
     public class ARPhotoCapturer : MonoBehaviour
     {
-        // 가장 최근에 촬영한 텍스처 (UI 미리보기에서 읽기 전용으로 참조)
         public Texture2D LastPhoto { get; private set; }
-
-        // 가장 최근에 저장된 파일 이름 (UI 상태 표시용)
         public string LastFileName { get; private set; }
 
         private void OnDestroy()
@@ -26,26 +24,31 @@ namespace ARTextbook.Project01
         }
 
         /// <summary>
-        /// 현재 프레임 렌더링이 끝난 시점에 화면을 캡처해 앱 전용 저장소에 PNG로 저장한다.
+        /// 프레임 끝에서 화면을 캡처하고, 디스크 쓰기는 비동기로 처리해 UI 끊김을 줄인다.
         /// </summary>
         public IEnumerator CaptureAndSave()
         {
-            // 모든 카메라와 렌더링이 완료되는 프레임 끝까지 대기해야 빈 화면이 찍히지 않는다.
             yield return new WaitForEndOfFrame();
 
-            // 현재 화면 버퍼를 Texture2D로 캡처한다.
             Texture2D photo = ScreenCapture.CaptureScreenshotAsTexture();
 
-            // Android 13+ 권한 충돌이 없는 앱 전용 경로(persistentDataPath) 아래 Captures 폴더 생성
+            // EncodeToPNG는 Unity 메인 스레드 전용 API다.
+            byte[] pngBytes = photo.EncodeToPNG();
+
             string folderPath = Path.Combine(Application.persistentDataPath, "Captures");
             Directory.CreateDirectory(folderPath);
 
-            // 현재 시각 기반의 고유 파일명으로 PNG 바이트 인코딩 후 디스크에 저장
-            string fileName = "AR_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png";
+            // 밀리초(fff)를 포함해 1초 내 연속 촬영 시 파일명 충돌을 방지한다.
+            string fileName = "AR_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".png";
             string filePath = Path.Combine(folderPath, fileName);
-            File.WriteAllBytes(filePath, photo.EncodeToPNG());
 
-            // 직전 캡처 텍스처가 남아 있다면 메모리 누수 방지를 위해 먼저 해제한다.
+            // 디스크 쓰기는 비동기(File.WriteAllBytesAsync)로 실행해 메인 스레드 블로킹을 피한다.
+            Task writeTask = File.WriteAllBytesAsync(filePath, pngBytes);
+            while (!writeTask.IsCompleted)
+            {
+                yield return null;
+            }
+
             if (LastPhoto != null)
             {
                 Destroy(LastPhoto);

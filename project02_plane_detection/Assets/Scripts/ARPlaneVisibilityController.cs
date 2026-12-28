@@ -6,18 +6,20 @@ namespace ARTextbook.Project02
 {
     /// <summary>
     /// 인식된 평면의 표시 여부(On/Off)와 바닥(Floor)/벽면(Wall) 판정 개수를 관리한다.
+    /// 평면이 변경될 때(trackablesChanged)만 개수를 다시 세어 매 프레임 순회를 방지한다.
     /// </summary>
     public class ARPlaneVisibilityController : MonoBehaviour
     {
         [SerializeField] private ARPlaneManager planeManager;
 
-        // 시작 시 평면을 화면에 표시한다.
         public bool IsPlaneVisible { get; private set; } = true;
+        public int FloorCount { get; private set; }
+        public int WallCount { get; private set; }
 
         private void OnEnable()
         {
-            // 새 평면이 인식될 때 호출되는 이벤트 등록
             planeManager.trackablesChanged.AddListener(OnPlanesChanged);
+            RecalculatePlaneCounts();
         }
 
         private void OnDisable()
@@ -25,16 +27,17 @@ namespace ARTextbook.Project02
             planeManager.trackablesChanged.RemoveListener(OnPlanesChanged);
         }
 
-        // 새로 생긴 평면에도 현재 표시 상태를 똑같이 적용한다.
+        // 평면이 추가·수정·삭제될 때만 호출된다.
         private void OnPlanesChanged(ARTrackablesChangedEventArgs<ARPlane> args)
         {
             for (int i = 0; i < args.added.Count; i++)
             {
                 args.added[i].gameObject.SetActive(IsPlaneVisible);
             }
+
+            RecalculatePlaneCounts();
         }
 
-        // 버튼 클릭 시 모든 평면을 한 번에 켜거나 끈다.
         public bool TogglePlaneVisibility()
         {
             IsPlaneVisible = !IsPlaneVisible;
@@ -47,32 +50,26 @@ namespace ARTextbook.Project02
             return IsPlaneVisible;
         }
 
-        // 바닥(수평 위쪽: HorizontalUp)으로 판정된 평면 개수를 반환한다.
-        public int GetFloorCount()
+        // 바닥(HorizontalUp)과 벽면(Vertical) 개수를 이벤트 시점에만 갱신한다.
+        private void RecalculatePlaneCounts()
         {
-            int count = 0;
+            int floors = 0;
+            int walls = 0;
+
             foreach (ARPlane plane in planeManager.trackables)
             {
                 if (plane.alignment == PlaneAlignment.HorizontalUp)
                 {
-                    count++;
+                    floors++;
                 }
-            }
-            return count;
-        }
-
-        // 벽면(수직: Vertical)으로 판정된 평면 개수를 반환한다.
-        public int GetWallCount()
-        {
-            int count = 0;
-            foreach (ARPlane plane in planeManager.trackables)
-            {
-                if (plane.alignment == PlaneAlignment.Vertical)
+                else if (plane.alignment == PlaneAlignment.Vertical)
                 {
-                    count++;
+                    walls++;
                 }
             }
-            return count;
+
+            FloorCount = floors;
+            WallCount = walls;
         }
     }
 }
