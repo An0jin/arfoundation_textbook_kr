@@ -1,4 +1,5 @@
 # Unity Monorepo .gitignore (recursive patterns for multi-project textbook repo)
+**/.utmp/
 **/[Ll]ibrary/
 **/[Tt]emp/
 **/[Oo]bj/
