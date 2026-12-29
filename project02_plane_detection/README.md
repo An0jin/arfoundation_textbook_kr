@@ -10,7 +10,7 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥·벽
 - AR Foundation 6의 통합 이벤트 **`trackablesChanged`** 로 평면 생성·갱신·삭제를 추적한다.
 - `ARRaycastManager.Raycast()`와 `TrackableType.PlaneWithinPolygon`을 사용해 현실 평면 위의 정확한 3D 좌표(`Pose`)를 계산한다.
 - UI 버튼 터치와 3D 공간 터치가 겹치지 않도록 `EventSystem.current.IsPointerOverGameObject()`로 입력을 분리한다.
-- C# **`event Action`** (`+=` 구독 / `-=` 해제)으로 `DeleteButton`과 `ARPlanePlacementApp`을 느슨하게 연결한다.
+- Unity의 이벤트 연결 방식 2가지(Inspector **`Button > OnClick()`** 연결과 코드 **`trackablesChanged`** 구독·해제)를 익힌다.
 
 ---
 
@@ -72,13 +72,10 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥·벽
 
 ![Main Camera Inspector — AR Occlusion Manager 설정](images/06_occlusion_manager_inspector_annotated.png)
 
-### 2.7 C# 이벤트 (`event Action`)로 버튼과 매니저 분리하기
-- **일상 비유 (유튜브 구독과 알림종)**:
-  - `DeleteButton`은 유튜버처럼 *"삭제 버튼이 눌렸어요!"* 하고 **`OnClicked?.Invoke()`** 로 알림만 울린다. 누가 그 알림을 듣는지는 신경 쓰지 않는다.
-  - `ARPlanePlacementApp`은 구독자처럼 **`OnEnable()`** 에서 **`deleteButton.OnClicked += ClearObjects;`** 로 구독해 두었다가, 알림이 오면 `ClearObjects()`를 자동 실행한다.
-- **장점**: `DeleteButton.cs` 안에 `ARPlanePlacementApp`이라는 이름이 한 줄도 들어가지 않으므로, 다른 씬이나 프로젝트에서도 `DeleteButton`을 그대로 재사용할 수 있다.
-- **필수 규칙 (`OnEnable` / `OnDisable` 짝 맞추기)**:
-  - `OnEnable()`에서 `+=` (또는 `AddListener`)로 구독했다면, 반드시 **`OnDisable()`** 에서 `-=` (또는 `RemoveListener`)로 구독을 해제해야 한다. 해제하지 않으면 오브젝트가 꺼지거나 파괴된 뒤에도 호출이 남아 에러·메모리 누수가 발생한다.
+### 2.7 Unity 이벤트 연결 2가지 (Inspector `OnClick()` vs 코드 `AddListener`)
+- **일상 비유 (초인종과 알림종)**:
+  - **Inspector `Button > OnClick()` 연결**: 버튼에 별도 스크립트를 붙이지 않고, Inspector의 `On Click ()` 목록에 `ARPlacementApp`을 드래그해 `ClearObjects()` / `TogglePlanes()` 메서드를 바로 지정한다. 단순 버튼은 이 방식이 코드량과 파일 수를 가장 줄여준다.
+  - **코드 구독 (`OnEnable` / `OnDisable`)**: `ARPlaneManager.trackablesChanged`처럼 실행 중에 계속 발생하는 AR 이벤트는 **`OnEnable()`** 에서 `AddListener`로 구독하고, **`OnDisable()`** 에서 반드시 `RemoveListener`로 해제해 메모리 누수를 막는다.
 
 ---
 
@@ -117,50 +114,9 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥·벽
 
 ---
 
-## 4. 클래스 구조 및 핵심 스크립트 (오브젝트 기준 2파일 구성)
+## 4. 클래스 구조 및 핵심 스크립트 (`Assets/Scripts/ARPlanePlacementApp.cs`)
 
-![ARPlanePlacementApp 클래스 구조](https://mermaid.ink/svg/Zmxvd2NoYXJ0IExSCiAgICBUYXBbU2NyZWVuIFRhcF0gLS0-IEFwcFtBUlBsYW5lUGxhY2VtZW50QXBwXQogICAgRGVsW0NsZWFyQnV0dG9uIC0gRGVsZXRlQnV0dG9uLmNzXSAtLT58ZXZlbnQgQWN0aW9uIE9uQ2xpY2tlZHwgQXBwCiAgICBUb2dbVG9nZ2xlQnV0dG9uIE9uQ2xpY2tdIC0tPnxUb2dnbGVQbGFuZXN8IEFwcAogICAgQXBwIC0tPiBSYXlbQVJSYXljYXN0TWFuYWdlcl0KICAgIEFwcCAtLT58dHJhY2thYmxlc0NoYW5nZWR8IFBsYW5lW0FSUGxhbmVNYW5hZ2VyXQ)
-
-### 4.1 `Assets/Scripts/DeleteButton.cs` (`ClearObjectsButton`에 부착 — 이벤트 발행)
-
-```csharp
-using System;
-using UnityEngine;
-using UnityEngine.UI;
-
-namespace ARTextbook.Project02
-{
-    public class DeleteButton : MonoBehaviour
-    {
-        // 버튼이 눌렸을 때 구독자들에게 알리는 이벤트
-        public event Action OnClicked;
-
-        private Button button;
-
-        private void Awake()
-        {
-            button = GetComponent<Button>();
-        }
-
-        private void OnEnable()
-        {
-            button.onClick.AddListener(HandleClick);
-        }
-
-        private void OnDisable()
-        {
-            button.onClick.RemoveListener(HandleClick);
-        }
-
-        private void HandleClick()
-        {
-            OnClicked?.Invoke(); // 구독자가 있을 때만 이벤트 실행
-        }
-    }
-}
-```
-
-### 4.2 `Assets/Scripts/ARPlanePlacementApp.cs` (`ARPlacementApp`에 부착 — 이벤트 구독)
+- `TogglePlanesButton`의 Inspector **`On Click ()`** 에 `ARPlanePlacementApp.TogglePlanes()`, `ClearObjectsButton`의 **`On Click ()`** 에 `ARPlanePlacementApp.ClearObjects()`를 직접 연결한다.
 
 ```csharp
 using System.Collections.Generic;
@@ -178,7 +134,6 @@ namespace ARTextbook.Project02
         [SerializeField] private ARPlaneManager planeManager;
         [SerializeField] private ARRaycastManager raycastManager;
         [SerializeField] private GameObject objectPrefab;
-        [SerializeField] private DeleteButton deleteButton;
         [SerializeField] private Text statusText;
 
         private readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
@@ -190,14 +145,12 @@ namespace ARTextbook.Project02
         private void OnEnable()
         {
             planeManager.trackablesChanged.AddListener(OnPlanesChanged);
-            deleteButton.OnClicked += ClearObjects; // 삭제 버튼 이벤트 구독
             UpdateUI();
         }
 
         private void OnDisable()
         {
             planeManager.trackablesChanged.RemoveListener(OnPlanesChanged);
-            deleteButton.OnClicked -= ClearObjects; // 비활성화 시 반드시 구독 해제
         }
 
         private void Update()
@@ -231,7 +184,7 @@ namespace ARTextbook.Project02
             UpdateUI();
         }
 
-        // TogglePlanesButton의 OnClick()에 연결
+        // TogglePlanesButton의 Inspector OnClick()에 연결
         public void TogglePlanes()
         {
             isPlaneVisible = !isPlaneVisible;
@@ -239,7 +192,7 @@ namespace ARTextbook.Project02
                 plane.gameObject.SetActive(isPlaneVisible);
         }
 
-        // DeleteButton.OnClicked 이벤트가 발생하면 자동 호출
+        // ClearObjectsButton의 Inspector OnClick()에 연결
         public void ClearObjects()
         {
             for (int i = 0; i < spawned.Count; i++) Destroy(spawned[i]);
