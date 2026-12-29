@@ -1,12 +1,12 @@
 # 프로젝트 3: 평면 인식 심화 — 바닥 조건 캐릭터 배치·삭제·UI 이동 및 벽 충돌 정지
 
-Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 **바닥(`HorizontalUp`) 조건문으로 `Player` 캐릭터 1마리만 배치·삭제**하고, **일반 `Button` 방향키(↑ ↓ ← →)로 이동·애니메이션(`Animator.SetBool`)**시키며, **인식된 벽면(`AR Default Plane`의 수직 `MeshCollider`)에 부딪히면 이동이 멈추는** 심화 AR 앱을 만든다.
+Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 **바닥(`HorizontalUp`) 조건문으로 `Player` 캐릭터 1마리만 배치·삭제**하고, **일반 `Button` 방향키(↑ ↓ ← →)로 이동·애니메이션(`Animator.SetBool`)** 시키며, **인식된 벽면(`AR Default Plane`의 수직 `MeshCollider`)에 부딪히면 이동이 멈추는** 심화 AR 앱을 만든다.
 
 ---
 
 ## 1. 학습 목표
 - `ARRaycastHit.trackable`과 `PlaneAlignment.HorizontalUp` 조건문으로 **바닥에만 캐릭터를 배치**하고 벽면 터치는 걸러낸다.
-- 일반 **`Button.onClick.AddListener()`**만으로 4방향 이동과 삭제 버튼을 구현한다.
+- 일반 **`Button.onClick.AddListener()`** 만으로 4방향 이동과 삭제 버튼을 구현한다.
 - 매니저 오브젝트(`ARCharacterApp.cs`)와 캐릭터 프리팹(`Player.cs`)을 붙는 오브젝트 기준으로 깔끔하게 2개 파일(각 75~83줄)로 분리한다.
 - 스마트폰을 바닥 수직으로 내려다볼 때도 방향이 깨지지 않도록 보정하고, `Physics.SphereCast`로 **수직 AR 벽면(`PlaneAlignment.Vertical`) 충돌 시 정지**시킨다.
 

@@ -5,8 +5,9 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥·벽
 ---
 
 ## 1. 학습 목표
+
 - `ARPlaneManager`의 `Detection Mode`와 `Plane Prefab` 동작 원리를 이해한다.
-- AR Foundation 6의 통합 이벤트 **`trackablesChanged`**로 평면 생성·갱신·삭제를 추적한다.
+- AR Foundation 6의 통합 이벤트 **`trackablesChanged`** 로 평면 생성·갱신·삭제를 추적한다.
 - `ARRaycastManager.Raycast()`와 `TrackableType.PlaneWithinPolygon`을 사용해 현실 평면 위의 정확한 3D 좌표(`Pose`)를 계산한다.
 - UI 버튼 터치와 3D 공간 터치가 겹치지 않도록 `EventSystem.current.IsPointerOverGameObject()`로 입력을 분리한다.
 
@@ -15,49 +16,55 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥·벽
 ## 2. 핵심 AR Foundation 컴포넌트 및 API 개념
 
 ### 2.1 `ARPlaneManager`
+
 - **역할**: 카메라 영상에서 평평한 표면(바닥, 테이블, 벽면)을 탐지하고, 각 평면마다 `Plane Prefab` 인스턴스(`ARPlane` 컴포넌트 포함)를 자동 생성·갱신·삭제한다.
 - **`XROrigin` 오브젝트에 부착**해서 사용한다.
 - **주요 설정**:
   - `Plane Prefab`: 인식된 평면을 화면에 그려줄 프리팹 (`ARPlane` + `ARPlaneMeshVisualizer` + `MeshFilter` + `MeshRenderer` + `LineRenderer`)
   - `Detection Mode`: 어떤 방향의 평면을 찾을지 지정
 
-| `Detection Mode` 값 | 설명 |
-|---|---|
-| `Nothing` | 평면 인식 비활성화 |
-| `Horizontal` | 바닥·책상 등 수평 평면만 인식 |
-| `Vertical` | 벽면 등 수직 평면만 인식 |
-| `Everything` | 수평·수직 평면 모두 인식 |
+| `Detection Mode` 값 | 설명                           |
+| --------------------- | ------------------------------ |
+| `Nothing`           | 평면 인식 비활성화             |
+| `Horizontal`        | 바닥·책상 등 수평 평면만 인식 |
+| `Vertical`          | 벽면 등 수직 평면만 인식       |
+| `Everything`        | 수평·수직 평면 모두 인식      |
 
 ### 2.2 `trackablesChanged` 이벤트 (AR Foundation 6 표준)
-- 구버전(AR Foundation 4.x)의 `planesChanged` 이벤트는 Unity 6에서 폐기되었고, **`planeManager.trackablesChanged`**로 통합되었다.
+
+- 구버전(AR Foundation 4.x)의 `planesChanged` 이벤트는 Unity 6에서 폐기되었고, **`planeManager.trackablesChanged`** 로 통합되었다.
 - 전달되는 `ARTrackablesChangedEventArgs<ARPlane>`는 3가지 목록을 제공한다.
   - `args.added`: 이번 프레임에 새로 인식된 평면 목록
   - `args.updated`: 크기나 경계가 확장·수정된 평면 목록
   - `args.removed`: 병합되거나 사라진 평면 목록
 
 ### 2.3 `ARRaycastManager`와 `TrackableType`
+
 - **역할**: 일반 물리 `Physics.Raycast`(Collider 필요)와 달리, **AR 서브시스템이 추적 중인 현실 평면·특징점을 대상으로 광선(Ray) 교차 검사**를 수행한다.
 - **`XROrigin` 오브젝트에 부착**해서 사용한다.
 - **`TrackableType.PlaneWithinPolygon`**:
   - `PlaneWithinInfinity`(무한 평면)를 쓰면 바닥이 없는 허공까지 배치되어 버린다.
-  - **`PlaneWithinPolygon`**을 써야 실제로 인식된 평면 경계(다각형) 안쪽을 터치했을 때만 오브젝트가 배치된다.
+  - **`PlaneWithinPolygon`** 을 써야 실제로 인식된 평면 경계(다각형) 안쪽을 터치했을 때만 오브젝트가 배치된다.
 
 ### 2.4 `Pointer.current`와 `IsPointerOverGameObject()`
-- **New Input System (`UnityEngine.InputSystem`)**의 `Pointer.current`는 **모바일 터치와 PC 에디터 마우스 클릭을 하나의 코드로 처리**한다.
+
+- **New Input System (`UnityEngine.InputSystem`)** 의 `Pointer.current`는 **모바일 터치와 PC 에디터 마우스 클릭을 하나의 코드로 처리**한다.
 - UI 버튼(`HIDE PLANES`, `CLEAR`)을 눌렀을 때 버튼 뒤의 바닥에 오브젝트가 같이 배치되는 버그를 막기 위해 `EventSystem.current.IsPointerOverGameObject()`로 UI 위 터치를 먼저 걸러낸다.
 
 ### 2.5 바닥 / 벽면 판정 (`ARPlane.alignment`)
+
 - 인식된 각 `ARPlane`은 **`plane.alignment`** (`PlaneAlignment`) 프로퍼티로 평면의 방향을 자동으로 알려준다.
 
-| `PlaneAlignment` 값 | 의미 | 판정 용도 |
-|---|---|---|
-| `HorizontalUp` | 위쪽을 향한 수평면 | **바닥, 책상, 테이블** |
-| `HorizontalDown` | 아래쪽을 향한 수평면 | **천장** |
-| `Vertical` | 수직면 | **벽면, 문, 칠판** |
+| `PlaneAlignment` 값 | 의미                 | 판정 용도                    |
+| --------------------- | -------------------- | ---------------------------- |
+| `HorizontalUp`      | 위쪽을 향한 수평면   | **바닥, 책상, 테이블** |
+| `HorizontalDown`    | 아래쪽을 향한 수평면 | **천장**               |
+| `Vertical`          | 수직면               | **벽면, 문, 칠판**     |
 
 ### 2.6 환경 오클루전 (`AROcclusionManager` — 코드 0줄)
+
 - 현실 물체(손, 가구, 벽 등)가 가상 오브젝트 앞을 가릴 때 가상 오브젝트를 자연스럽게 숨겨주는 기능이다.
-- 별도 C# 코드 없이 **`XR Origin > Camera Offset > Main Camera`**에 **`AR Occlusion Manager`** 컴포넌트를 추가하고 아래 2개 옵션만 설정하면 동작한다.
+- 별도 C# 코드 없이 **`XR Origin > Camera Offset > Main Camera`** 에 **`AR Occlusion Manager`** 컴포넌트를 추가하고 아래 2개 옵션만 설정하면 동작한다.
   - **`Environment Depth Mode`**: `Medium` (성능과 깊이 품질 균형)
   - **`Occlusion Preference Mode`**: `Prefer Environment Occlusion`
 - *(주의: Android 기기 중 ARCore Depth API를 지원하지 않는 구형·보급형 모델에서는 오클루전이 생략되며, 불투명(`Opaque`) 머티리얼 오브젝트에서만 기본 동작한다.)*
@@ -71,6 +78,7 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥·벽
 씬 경로: `Assets/Scenes/PlaneDetectionScene.unity`
 
 ### 3.1 프리팹 구성 (`Assets/Prefabs/`)
+
 1. **`AR Default Plane.prefab`** *(Unity 공식 기본 평면 프리팹 활용 — 컴포넌트 6개를 수동 추가할 필요 없음)*:
    - Hierarchy 우클릭 → **`XR > AR Default Plane`** 클릭
      - `ARPlane`, `ARPlaneMeshVisualizer`, `MeshCollider`, `MeshFilter`, `MeshRenderer`, `LineRenderer`가 기본 세팅된 상태로 생성된다.
@@ -81,6 +89,7 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥·벽
    - 바닥 위에 올려둘 3D 큐브(`Scale: 0.15, 0.15, 0.15`, 바닥면이 피벗에 맞도록 자식 메쉬 `Y = 0.075` 오프셋 적용 — 절반이 바닥에 파묻히는 문제 방지)
 
 ### 3.2 Hierarchy 구성
+
 1. `AR Session` (`XR > AR Session`)
 2. `XR Origin (Mobile AR)` (`XR > XR Origin (Mobile AR)`)
    - `ARPlaneManager` 추가 → `Plane Prefab`에 **`AR Default Plane.prefab`** 연결, `Detection Mode = Everything`
@@ -238,6 +247,7 @@ namespace ARTextbook.Project02
 ---
 
 ## 5. 테스트 방법 (XR Simulation)
+
 1. `Assets/Scenes/PlaneDetectionScene.unity`를 열고 **Play(▶)** 실행
 2. **주의**: XR Simulation의 `SimulationEnvironmentScanner`는 카메라가 **0.025m 이상 이동하거나 4도 이상 회전해야** 스캔을 시작한다. Play 직후 정지 상태에서는 `Planes: 0`이 정상이다.
 3. Game View 안을 클릭해 포커스를 맞춘 뒤 **마우스 우클릭을 누른 채 바닥을 바라보며 `W/A/S/D`로 살짝 이동**하면, 기본 노란색 반투명 평면(`AR Default Plane`)이 생성되고 상단 `Planes` 수치가 증가한다.

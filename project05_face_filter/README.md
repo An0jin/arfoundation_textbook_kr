@@ -1,13 +1,13 @@
 # 프로젝트 5: 페이스 트래킹 스크립트 제어 (`ColorButton`으로 얼굴 마스크 색상 변경)
 
-Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 각 버튼 오브젝트에 **`ColorButton.cs`**를 부착해 버튼 색상 설정과 클릭 이벤트를 처리하고, **`ARFaceFilterApp.cs`**가 추적 중인 모든 `ARFace`의 마스크 색상을 실시간 변경하는 앱을 만든다.
+Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 각 버튼 오브젝트에 **`ColorButton.cs`** 를 부착해 버튼 색상 설정과 클릭 이벤트를 처리하고, **`ARFaceFilterApp.cs`** 가 추적 중인 모든 `ARFace`의 마스크 색상을 실시간 변경하는 앱을 만든다.
 
 ---
 
 ## 1. 학습 목표
 
 - 별도 머티리얼 에셋을 여러 개 만들지 않고 `MeshRenderer.material.color`만으로 얼굴 마스크 색상을 변경한다.
-- 각 버튼 오브젝트에 **`ColorButton.cs`**를 붙여, **코드 수정 없이 Inspector에서 버튼 복제 + 색상 선택만으로 필터를 무한 확장**하는 Unity 컴포넌트 설계를 익힌다.
+- 각 버튼 오브젝트에 **`ColorButton.cs`** 를 붙여, **코드 수정 없이 Inspector에서 버튼 복제 + 색상 선택만으로 필터를 무한 확장**하는 Unity 컴포넌트 설계를 익힌다.
 - `faceManager.trackablesChanged` 이벤트(`args.added`)로 얼굴이 재인식되어도 선택한 색상이 유지되도록 한다.
 
 ---

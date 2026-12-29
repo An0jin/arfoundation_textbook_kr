@@ -23,10 +23,10 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 **C# 코드를 한
 ### 2.2 `AR Default Face` 프리팹화 주의사항
 - `XR > AR Default Face`를 생성하면 `ARFace`, `ARFaceMeshVisualizer`, `MeshFilter`, `MeshRenderer`, `MeshCollider`가 자동 구성된다.
 - **주의**: 일부 블로그 예제처럼 Hierarchy에 있는 `AR Default Face` 씬 오브젝트를 `Face Prefab` 슬롯에 직접 끌어다 놓으면, 얼굴 인식 전에도 원점 `(0, 0, 0)`에 빈 오브젝트가 남거나 씬 오브젝트를 껐을 때 모든 복제본이 비활성화되는 버그가 생긴다.
-- 반드시 Project 창 **`Assets/Prefabs/AR Default Face.prefab`**으로 프리팹화한 뒤 **Hierarchy의 원본은 삭제**하고, 프리팹 에셋을 `Face Prefab` 슬롯에 연결해야 한다.
+- 반드시 Project 창 **`Assets/Prefabs/AR Default Face.prefab`** 으로 프리팹화한 뒤 **Hierarchy의 원본은 삭제**하고, 프리팹 에셋을 `Face Prefab` 슬롯에 연결해야 한다.
 
 ### 2.3 전면 카메라 전환 (`ARCameraManager`)
-- 페이스 트래킹은 사용자의 얼굴을 비춰야 하므로 `XR Origin > Camera Offset > Main Camera`의 **`ARCameraManager > Facing Direction`**을 반드시 **`User`**로 설정한다.
+- 페이스 트래킹은 사용자의 얼굴을 비춰야 하므로 `XR Origin > Camera Offset > Main Camera`의 **`ARCameraManager > Facing Direction`** 을 반드시 **`User`** 로 설정한다.
 
 ---
 
@@ -52,5 +52,5 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 **C# 코드를 한
 ---
 
 ## 4. 테스트 방법 (Android 실기기)
-- **주의**: 에디터 `XR Simulation`은 가상 실내(후면 카메라) 환경만 제공하므로, 실제 얼굴 인식은 **Android 실기기(Build And Run)**에서 전면 카메라로 얼굴을 비춰 확인한다.
+- **주의**: 에디터 `XR Simulation`은 가상 실내(후면 카메라) 환경만 제공하므로, 실제 얼굴 인식은 **Android 실기기(Build And Run)** 에서 전면 카메라로 얼굴을 비춰 확인한다.
 - 얼굴이 카메라에 잡히면 `AR Default Face`의 3D 메시가 얼굴 표정·움직임에 맞춰 실시간으로 따라다닌다.

@@ -28,7 +28,7 @@ C# 기초 문법을 아는 학습자(입문자·학생·모바일/앱 개발자)
 | 강 | 단원명 | 핵심 키워드 | 상태 |
 | :-: | :--- | :--- | :-: |
 | 4 | [4. 페이스 트래킹 기초 (코드 0줄)](project04_face_tracking/README.md) | `ARFaceManager`, `AR Default Face` 프리팹화, 전면 카메라(`Facing Direction = User`) | 완료 |
-| 5 | [5. 페이스 트래킹 스크립트 제어 (마스크 색 변경)](project05_face_filter/README.md) | `ARFaceManager.trackables`, `trackablesChanged`, 버튼으로 얼굴 마스크 머티리얼 실시간 교체 | 완료 |
+| 5 | [5. 페이스 트래킹 스크립트 제어 (마스크 색 변경)](project05_face_filter/README.md) | `ARFaceManager.trackables`, `trackablesChanged`, `ColorButton.cs`로 얼굴 마스크 `Color` 실시간 변경 | 완료 |
 
 ### 3. 이미지 트래킹 (2강)
 

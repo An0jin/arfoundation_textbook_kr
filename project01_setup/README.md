@@ -1,6 +1,6 @@
 # 프로젝트 1: AR Foundation 환경 구축 및 AR 카메라 앱 (Android 빌드 포함)
 
-Unity `6000.7.0f1` (URP) 환경에서 AR Foundation `6.7.1`과 Google ARCore XR Plugin `6.7.1`을 설치하고, **화면 캡처(UI 숨김 처리 + 로컬 저장 + 썸네일 미리보기)**와 **전/후면 카메라 전환** 기능을 갖춘 첫 번째 AR 모바일 앱을 빌드한다.
+Unity `6000.7.0f1` (URP) 환경에서 AR Foundation `6.7.1`과 Google ARCore XR Plugin `6.7.1`을 설치하고, **화면 캡처(UI 숨김 처리 + 로컬 저장 + 썸네일 미리보기)** 와 **전/후면 카메라 전환** 기능을 갖춘 첫 번째 AR 모바일 앱을 빌드한다.
 
 ---
 
@@ -18,23 +18,23 @@ Unity `6000.7.0f1` (URP) 환경에서 AR Foundation `6.7.1`과 Google ARCore XR 
 
 ### 2.1 Package Manager 열기
 
-상단 메뉴에서 **`Window > Package Management > Package Manager`**를 클릭한다.
+상단 메뉴에서 **`Window > Package Management > Package Manager`** 를 클릭한다.
 *(Unity 2022 이하의 `Window > Package Manager`에서 Unity 6.1+부터 `Package Management` 하위 메뉴로 이동했다.)*
 
 ![Package Manager 진입 메뉴](images/00_open_package_manager_menu_annotated.jpg)
 
 ### 2.2 AR Foundation 설치
 
-1. 좌측 사이드바에서 **`Sources > Unity Registry`**를 선택한다.
-2. 검색창에 **`AR Foundation`**을 입력하고 선택한다.
+1. 좌측 사이드바에서 **`Sources > Unity Registry`** 를 선택한다.
+2. 검색창에 **`AR Foundation`** 을 입력하고 선택한다.
 3. 우측 상세 패널에서 **`Install`** 버튼을 클릭한다. (`6.7.1` 기준 `XR Core Utilities`, `XR Plugin Management`가 자동 설치된다.)
 
 ![AR Foundation 설치 화면](images/01_arfoundation_install_annotated.jpg)
 
 ### 2.3 Google ARCore XR Plugin 설치
 
-1. 같은 **`Unity Registry`** 탭에서 **`ARCore`**를 검색한다.
-2. **`Google ARCore XR Plugin`** (`6.7.1`)을 선택하고 **`Install`**을 클릭한다.
+1. 같은 **`Unity Registry`** 탭에서 **`ARCore`** 를 검색한다.
+2. **`Google ARCore XR Plugin`** (`6.7.1`)을 선택하고 **`Install`** 을 클릭한다.
 
 ![Google ARCore XR Plugin 설치 화면](images/02_arcore_install_annotated.png)
 
@@ -50,7 +50,7 @@ Unity `6000.7.0f1` (URP) 환경에서 AR Foundation `6.7.1`과 Google ARCore XR 
 
 ### 3.1 XR Plug-in Management 활성화
 
-**`Edit > Project Settings > XR Plug-in Management`**에서 아래 로더를 활성화한다.
+**`Edit > Project Settings > XR Plug-in Management`** 에서 아래 로더를 활성화한다.
 
 - **Android 탭**: `Google ARCore` 체크 (실기기 실행용)
 - **Windows/Mac/Linux 탭**: `XR Simulation` 체크 (에디터 Play Mode 테스트용)
@@ -68,7 +68,7 @@ URP 환경에서는 카메라 배경 렌더링 피처를 등록해야 실기기�
 
 ### 3.3 Android 모바일 빌드 필수 설정
 
-**`File > Build Profiles`**에서 플랫폼을 **Android**로 전환(`Switch Platform`)한 뒤, **`Player Settings > Android > Other Settings`**를 아래 값으로 맞춘다.
+**`File > Build Profiles`** 에서 플랫폼을 **Android**로 전환(`Switch Platform`)한 뒤, **`Player Settings > Android > Other Settings`** 를 아래 값으로 맞춘다.
 
 | 항목                           | 설정값                                                             | 이유                                  |
 | ------------------------------ | ------------------------------------------------------------------ | ------------------------------------- |
@@ -94,7 +94,7 @@ URP 환경에서는 카메라 배경 렌더링 피처를 등록해야 실기기�
 
 ### 4.2 `XR > XR Origin (Mobile AR)`
 
-- **역할**: 현실 세계의 좌표계(트래킹 공간)를 **Unity 월드 좌표계로 변환하는 기준점(원점)**이다. *(AR Foundation 4.x의 `ARSessionOrigin`이 Unity 6 / AR Foundation 5+에서 `XROrigin`으로 통합·대체되었다.)*
+- **역할**: 현실 세계의 좌표계(트래킹 공간)를 **Unity 월드 좌표계로 변환하는 기준점(원점)** 이다. *(AR Foundation 4.x의 `ARSessionOrigin`이 Unity 6 / AR Foundation 5+에서 `XROrigin`으로 통합·대체되었다.)*
 - **기본 계층 구조**:
   - **`XR Origin (Mobile AR)`** (`XROrigin` 컴포넌트): 트래킹 원점 및 앞으로 추가할 `ARPlaneManager`, `ARRaycastManager` 같은 AR 매니저들이 부착되는 루트
   - **`Camera Offset`**: 카메라의 기준 높이·오프셋을 보정하는 중간 컨테이너
@@ -113,8 +113,8 @@ URP 환경에서는 카메라 배경 렌더링 피처를 등록해야 실기기�
 
 ### 4.4 `requestedFacingDirection`과 `CameraFacingDirection` 열거형
 
-- **`requestedFacingDirection`**: 개발자가 *"어느 쪽 카메라를 쓰고 싶다"*고 AR 서브시스템에 **요청(Request)**하는 프로퍼티다.
-  - 반대로 **`currentFacingDirection`**은 실제 기기에서 **현재 활성화된 카메라 방향**을 읽기 전용으로 반환한다. (하드웨어 전환은 비동기이며 기기에 따라 요청이 거절될 수 있어 `requested`와 `current`가 분리되어 있다.)
+- **`requestedFacingDirection`**: 개발자가 *"어느 쪽 카메라를 쓰고 싶다"*고 AR 서브시스템에 **요청(Request)** 하는 프로퍼티다.
+  - 반대로 **`currentFacingDirection`** 은 실제 기기에서 **현재 활성화된 카메라 방향**을 읽기 전용으로 반환한다. (하드웨어 전환은 비동기이며 기기에 따라 요청이 거절될 수 있어 `requested`와 `current`가 분리되어 있다.)
 - **`CameraFacingDirection` 열거형 값**:
 
 | 값                              | 의미                                                    | 주요 용도                                                |
