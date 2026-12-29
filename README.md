@@ -3,7 +3,7 @@
 C# 기초 문법을 아는 학습자(입문자·학생·모바일/앱 개발자)를 위한 **Unity 6 (`6000.7.0f1`) + AR Foundation `6.7.1` 실전 AR 앱 실습 교재**입니다.
 별도의 PPT 없이 각 프로젝트 폴더의 `README.md` 안에 개념 설명, 클릭 위치가 표시된 에디터 캡처, 짧은 코드, 실습 방법이 모두 포함되어 있습니다.
 
-- **대상 학습자**: C# 기초(변수, 조건문, 반복문, 클래스, `MonoBehaviour`)를 아는 입문자 · 학생 · 앱 개발자
+- **대상 학습자**: C# 기초(변수, 조건문, 반복문, 클래스, `MonoBehaviour`)와 **Unity 기본 화면 조작(오브젝트·프리팹·UI 버튼 생성)** 을 한 번 이상 해본 입문자 · 학생 · 앱 개발자
 - **실습 환경**: Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` + Google ARCore XR Plugin `6.7.1` (PC 에디터 **XR Simulation** + Android 실기기)
 - **핵심 특징**:
   - **3대 핵심 트래킹 집중**: 평면(바닥/벽) · 페이스(얼굴) · 이미지(마커) 트래킹에 집중한 실용 커리큘럼
@@ -19,8 +19,8 @@ C# 기초 문법을 아는 학습자(입문자·학생·모바일/앱 개발자)
 
 | 강 | 단원명 | 핵심 키워드 | 상태 |
 | :-: | :--- | :--- | :-: |
-| 1 | [1. 환경 구축 & AR 카메라 앱](project01_setup/README.md) | `ARSession`, `XROrigin`, `ARCameraManager`, `ARBackgroundRendererFeature`, Android 빌드, 캡처·전후면 전환 | 완료 |
-| 2 | [2. 평면 인식 & 오브젝트 배치](project02_plane_detection/README.md) | `ARPlaneManager`, `AR Default Plane`, `trackablesChanged`, `ARRaycastManager`, `PlaneAlignment`, `AROcclusionManager` | 완료 |
+| 1 | [1. 환경 구축 & 전/후면 AR 카메라 앱](project01_setup/README.md) | `ARSession`, `XROrigin`, `ARCameraManager`, `ARBackgroundRendererFeature`, Android 빌드, `CameraSwitcher.cs` | 완료 |
+| 2 | [2. 평면 인식 & 오브젝트 배치](project02_plane_detection/README.md) | `ARPlaneManager`, `AR Default Plane`, `trackablesChanged`, `ARRaycastManager`, `event Action`, `AROcclusionManager` | 완료 |
 | 3 | [3. 평면 위 캐릭터 이동 & 벽 충돌](project03_plane_character/README.md) | `HorizontalUp` 바닥 조건 배치, `Player.cs`, `Animator.SetBool`, `SphereCast` 벽 충돌 정지, `Rigidbody` 중력 낙하 | 완료 |
 
 ### 2. 페이스 트래킹 (2강)

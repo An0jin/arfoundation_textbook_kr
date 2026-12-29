@@ -292,7 +292,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 296722587}
-  - component: {fileID: 296722586}
+  - component: {fileID: 296722589}
+  - component: {fileID: 296722588}
   m_Layer: 0
   m_Name: ARPlacementApp
   m_TagString: Untagged
@@ -300,22 +301,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &296722586
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 296722585}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0ddae09e3a55d9046a623ebdd230ed00, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project02.ARPlanePlacementApp
-  planeManager: {fileID: 146632668}
-  raycastManager: {fileID: 146632667}
-  objectPrefab: {fileID: 5255552489326103593, guid: e5f9c05d9dc3233429cec8a3862768ef, type: 3}
-  statusText: {fileID: 1779288591}
 --- !u!4 &296722587
 Transform:
   m_ObjectHideFlags: 0
@@ -331,6 +316,33 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &296722588
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 296722585}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5da782c41b78ea0468f17c36c862b6a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project02.ObjectPlacer
+  raycastManager: {fileID: 146632667}
+  objectPrefab: {fileID: 5255552489326103593, guid: e5f9c05d9dc3233429cec8a3862768ef, type: 3}
+--- !u!114 &296722589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 296722585}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb1a7884ffa55ce42b2f9d08e63dc382, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project02.PlaneController
+  planeManager: {fileID: 146632668}
 --- !u!1 &546589766
 GameObject:
   m_ObjectHideFlags: 0
@@ -862,8 +874,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 296722586}
-        m_TargetAssemblyTypeName: ARTextbook.Project02.ARPlanePlacementApp, Assembly-CSharp
+      - m_Target: {fileID: 296722589}
+        m_TargetAssemblyTypeName: ARTextbook.Project02.PlaneController, Assembly-CSharp
         m_MethodName: TogglePlanes
         m_Mode: 0
         m_Arguments:
@@ -1051,6 +1063,7 @@ GameObject:
   - component: {fileID: 1260151721}
   - component: {fileID: 1260151723}
   - component: {fileID: 1260151722}
+  - component: {fileID: 1260151724}
   m_Layer: 0
   m_Name: StatusPanel
   m_TagString: Untagged
@@ -1117,6 +1130,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1260151720}
   m_CullTransparentMesh: 1
+--- !u!114 &1260151724
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1260151720}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5560b2ec781e97e4aadd9d7450d1bff1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project02.StatusUI
+  planeController: {fileID: 296722589}
+  objectPlacer: {fileID: 296722588}
+  statusText: {fileID: 1779288591}
 --- !u!1 &1389055211
 GameObject:
   m_ObjectHideFlags: 0
@@ -1239,8 +1267,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 296722586}
-        m_TargetAssemblyTypeName: ARTextbook.Project02.ARPlanePlacementApp, Assembly-CSharp
+      - m_Target: {fileID: 296722588}
+        m_TargetAssemblyTypeName: ARTextbook.Project02.ObjectPlacer, Assembly-CSharp
         m_MethodName: ClearObjects
         m_Mode: 0
         m_Arguments:

@@ -1,157 +1,86 @@
-# 프로젝트 2: 평면 인식(`ARPlaneManager`) 및 AR Raycast 오브젝트 배치
+# 2강. 평면 인식 & 오브젝트 배치 (역할 분리 · C# 이벤트 · 코드 0줄 오클루전)
 
-Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥·벽면을 인식해 반투명 메시로 시각화하고, **화면 터치(또는 에디터 마우스 클릭) 위치에 3D 오브젝트를 배치**하는 실전 AR 앱을 만든다.
+> **수업 흐름**
+> 1. **바닥과 벽에 돗자리 깔기** (`ARPlaneManager` + `AR Default Plane` — 코드 0줄 체험)
+> 2. **화면 터치로 평면 위 큐브 배치하기** (`ARRaycastManager` + `ObjectPlacer.cs`)
+> 3. **바닥·벽 개수 세고 평면 숨기기** (`trackablesChanged`, `PlaneAlignment`, `PlaneController.cs`)
+> 4. **C# 이벤트로 UI 분리하기** (`event Action` vs `event Func` + `StatusUI.cs`)
+> 5. **현실 손·가구 뒤에 숨기기** (`AROcclusionManager` — 코드 0줄)
 
----
-
-## 1. 학습 목표
-
-- `ARPlaneManager`의 `Detection Mode`와 `Plane Prefab` 동작 원리를 이해한다.
-- AR Foundation 6의 통합 이벤트 **`trackablesChanged`** 로 평면 생성·갱신·삭제를 추적한다.
-- `ARRaycastManager.Raycast()`와 `TrackableType.PlaneWithinPolygon`을 사용해 현실 평면 위의 정확한 3D 좌표(`Pose`)를 계산한다.
-- UI 버튼 터치와 3D 공간 터치가 겹치지 않도록 `EventSystem.current.IsPointerOverGameObject()`로 입력을 분리한다.
-- Unity의 이벤트 연결 방식 2가지(Inspector **`Button > OnClick()`** 연결과 코드 **`trackablesChanged`** 구독·해제)를 익힌다.
+Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥과 벽을 인식하고, 화면을 터치해 3D 오브젝트를 배치하는 실전 AR 앱을 단계별로 조립해 봅니다.
 
 ---
 
-## 2. 핵심 AR Foundation 컴포넌트 및 API 개념
+## 1단계. 바닥과 벽에 돗자리 깔기 (`ARPlaneManager` — 코드 0줄)
 
-### 2.1 `ARPlaneManager`
+### 1-1. `ARPlaneManager` 개념
+스마트폰 카메라로 방을 비추면 **평평한 바닥이나 벽을 찾아서, 그 위에 반투명 돗자리(`AR Default Plane`)를 자동으로 깔아주는 컴포넌트**입니다.
+`XR Origin` 오브젝트에 붙여서 사용하며, 핵심 설정은 딱 2개입니다.
 
-- **역할**: 카메라 영상에서 평평한 표면(바닥, 테이블, 벽면)을 탐지하고, 각 평면마다 `Plane Prefab` 인스턴스(`ARPlane` 컴포넌트 포함)를 자동 생성·갱신·삭제한다.
-- **`XROrigin` 오브젝트에 부착**해서 사용한다.
-- **주요 설정**:
-  - `Plane Prefab`: 인식된 평면을 화면에 그려줄 프리팹 (`ARPlane` + `ARPlaneMeshVisualizer` + `MeshFilter` + `MeshRenderer` + `LineRenderer`)
-  - `Detection Mode`: 어떤 방향의 평면을 찾을지 지정
+- **`Plane Prefab`** : 바닥이나 벽을 찾았을 때 그 위에 깔아줄 프리팹 (`AR Default Plane.prefab` 연결)
+- **`Detection Mode`** : 바닥만 찾을지, 벽까지 같이 찾을지 선택
 
-| `Detection Mode` 값 | 설명                           |
-| --------------------- | ------------------------------ |
-| `Nothing`           | 평면 인식 비활성화             |
-| `Horizontal`        | 바닥·책상 등 수평 평면만 인식 |
-| `Vertical`          | 벽면 등 수직 평면만 인식       |
-| `Everything`        | 수평·수직 평면 모두 인식      |
+| `Detection Mode` 값 | 언제 쓰나요? |
+| :--- | :--- |
+| `Horizontal` | 바닥·책상 위에만 물건을 놓을 때 |
+| `Vertical` | 벽에 액자·포스터를 걸 때 |
+| `Everything` | 바닥과 벽을 모두 인식할 때 *(이번 실습 선택)* |
+| `Nothing` | 평면 인식을 잠시 꺼둘 때 |
 
-### 2.2 `trackablesChanged` 이벤트 (AR Foundation 6 표준)
-
-- 구버전(AR Foundation 4.x)의 `planesChanged` 이벤트는 Unity 6에서 폐기되었고, **`planeManager.trackablesChanged`** 로 통합되었다.
-- 전달되는 `ARTrackablesChangedEventArgs<ARPlane>`는 3가지 목록을 제공한다.
-  - `args.added`: 이번 프레임에 새로 인식된 평면 목록
-  - `args.updated`: 크기나 경계가 확장·수정된 평면 목록
-  - `args.removed`: 병합되거나 사라진 평면 목록
-
-### 2.3 `ARRaycastManager`와 `TrackableType`
-
-- **역할**: 일반 물리 `Physics.Raycast`(Collider 필요)와 달리, **AR 서브시스템이 추적 중인 현실 평면·특징점을 대상으로 광선(Ray) 교차 검사**를 수행한다.
-- **`XROrigin` 오브젝트에 부착**해서 사용한다.
-- **`TrackableType.PlaneWithinPolygon`**:
-  - `PlaneWithinInfinity`(무한 평면)를 쓰면 바닥이 없는 허공까지 배치되어 버린다.
-  - **`PlaneWithinPolygon`** 을 써야 실제로 인식된 평면 경계(다각형) 안쪽을 터치했을 때만 오브젝트가 배치된다.
-
-### 2.4 `Pointer.current`와 `IsPointerOverGameObject()`
-
-- **New Input System (`UnityEngine.InputSystem`)** 의 `Pointer.current`는 **모바일 터치와 PC 에디터 마우스 클릭을 하나의 코드로 처리**한다.
-- UI 버튼(`HIDE PLANES`, `CLEAR`)을 눌렀을 때 버튼 뒤의 바닥에 오브젝트가 같이 배치되는 버그를 막기 위해 `EventSystem.current.IsPointerOverGameObject()`로 UI 위 터치를 먼저 걸러낸다.
-
-### 2.5 바닥 / 벽면 판정 (`ARPlane.alignment`)
-
-- 인식된 각 `ARPlane`은 **`plane.alignment`** (`PlaneAlignment`) 프로퍼티로 평면의 방향을 자동으로 알려준다.
-
-| `PlaneAlignment` 값 | 의미                 | 판정 용도                    |
-| --------------------- | -------------------- | ---------------------------- |
-| `HorizontalUp`      | 위쪽을 향한 수평면   | **바닥, 책상, 테이블** |
-| `HorizontalDown`    | 아래쪽을 향한 수평면 | **천장**               |
-| `Vertical`          | 수직면               | **벽면, 문, 칠판**     |
-
-### 2.6 환경 오클루전 (`AROcclusionManager` — 코드 0줄)
-
-- 현실 물체(손, 가구, 벽 등)가 가상 오브젝트 앞을 가릴 때 가상 오브젝트를 자연스럽게 숨겨주는 기능이다.
-- 별도 C# 코드 없이 **`XR Origin > Camera Offset > Main Camera`** 에 **`AR Occlusion Manager`** 컴포넌트를 추가하고 아래 2개 옵션만 설정하면 동작한다.
-  - **`Environment Depth Mode`**: `Medium` (성능과 깊이 품질 균형)
-  - **`Occlusion Preference Mode`**: `Prefer Environment Occlusion`
-- *(주의: Android 기기 중 ARCore Depth API를 지원하지 않는 구형·보급형 모델에서는 오클루전이 생략되며, 불투명(`Opaque`) 머티리얼 오브젝트에서만 기본 동작한다.)*
-
-![Main Camera Inspector — AR Occlusion Manager 설정](images/06_occlusion_manager_inspector_annotated.png)
-
-### 2.7 Unity 이벤트 연결 2가지 (Inspector `OnClick()` vs 코드 `AddListener`)
-- **일상 비유 (초인종과 알림종)**:
-  - **Inspector `Button > OnClick()` 연결**: 버튼에 별도 스크립트를 붙이지 않고, Inspector의 `On Click ()` 목록에 `ARPlacementApp`을 드래그해 `ClearObjects()` / `TogglePlanes()` 메서드를 바로 지정한다. 단순 버튼은 이 방식이 코드량과 파일 수를 가장 줄여준다.
-  - **코드 구독 (`OnEnable` / `OnDisable`)**: `ARPlaneManager.trackablesChanged`처럼 실행 중에 계속 발생하는 AR 이벤트는 **`OnEnable()`** 에서 `AddListener`로 구독하고, **`OnDisable()`** 에서 반드시 `RemoveListener`로 해제해 메모리 누수를 막는다.
-
----
-
-## 3. 씬 및 프리팹 구성
-
-씬 경로: `Assets/Scenes/PlaneDetectionScene.unity`
-
-### 3.1 프리팹 구성 (`Assets/Prefabs/`)
-
-1. **`AR Default Plane.prefab`** *(Unity 공식 기본 평면 프리팹 활용 — 컴포넌트 6개를 수동 추가할 필요 없음)*:
-   - Hierarchy 우클릭 → **`XR > AR Default Plane`** 클릭
-     - `ARPlane`, `ARPlaneMeshVisualizer`, `MeshCollider`, `MeshFilter`, `MeshRenderer`, `LineRenderer`가 기본 세팅된 상태로 생성된다.
-   - 생성된 `AR Default Plane` 오브젝트를 Project 창 `Assets/Prefabs/` 폴더로 드래그해 **프리팹화**한다.
-   - **주의**: 씬(Hierarchy)에 남아 있는 `AR Default Plane` 원본 오브젝트는 **반드시 삭제**한다. *(런타임에 `ARPlaneManager`가 인식된 평면마다 프리팹을 동적 생성해야 하므로 씬에 미리 두면 안 된다.)*
-   - *(선택)* 기본 노란색 반투명 평면 색상을 바꾸고 싶다면 `AR Default Plane.prefab`의 `MeshRenderer > Materials`만 커스텀 반투명 머티리얼(`ARPlaneMat.mat`)로 교체하면 된다.
-2. **`PlacedObject.prefab`**:
-   - 바닥 위에 올려둘 3D 큐브(`Scale: 0.15, 0.15, 0.15`, 바닥면이 피벗에 맞도록 자식 메쉬 `Y = 0.075` 오프셋 적용 — 절반이 바닥에 파묻히는 문제 방지)
-
-### 3.2 Hierarchy 구성
-
-1. `AR Session` (`XR > AR Session`)
-2. `XR Origin (Mobile AR)` (`XR > XR Origin (Mobile AR)`)
-   - `ARPlaneManager` 추가 → `Plane Prefab`에 **`AR Default Plane.prefab`** 연결, `Detection Mode = Everything`
-   - `ARRaycastManager` 추가
-3. `PlacementUICanvas` (`1080 x 1920`, Scale With Screen Size)
-   - 상단 `StatusPanel / StatusText`: 인식된 평면 수 및 배치된 오브젝트 수 실시간 표시
-   - 하단 좌측 `TogglePlanesButton`: 평면 표시 On/Off 전환
-   - 하단 우측 `ClearObjectsButton`: 배치된 오브젝트 일괄 삭제
-4. `ARPlacementApp` 오브젝트에 단일 스크립트 **`ARPlanePlacementApp.cs`** 부착 및 참조 연결
+### 1-2. Unity 에디터에서 바로 붙여 보기 (`Assets/Scenes/PlaneDetectionScene.unity`)
+1. Hierarchy 우클릭 → **`XR > AR Session`**, **`XR > XR Origin (Mobile AR)`** 생성
+2. Hierarchy 우클릭 → **`XR > AR Default Plane`** 생성 → Project 창 `Assets/Prefabs/` 폴더로 드래그해 프리팹화
+3. **⚠️ 중요**: 프리팹으로 만든 뒤 **Hierarchy에 남아 있는 원본 `AR Default Plane`은 반드시 삭제**합니다. *(남겨두면 평면 인식 전에도 원점에 엉뚱한 판이 떠 있습니다.)*
+4. `XR Origin` 선택 → `Add Component` → **`AR Plane Manager`** 추가 → `Plane Prefab`에 `AR Default Plane.prefab` 연결, `Detection Mode = Everything`
 
 ![씬 Hierarchy 구성](images/01_plane_scene_hierarchy.png)
 
 ![XR Origin Inspector — ARPlaneManager에 AR Default Plane 연결](images/03_xr_origin_inspector_annotated.jpg)
 
-![Game View UI 레이아웃](images/02_plane_game_view.png)
+### ⚠️ 잠깐! 에디터 Play(▶)를 눌렀는데 평면이 안 보이나요?
+`XR Simulation`은 카메라가 **조금이라도 움직여야(`0.025m` 이상 이동 또는 `4도` 이상 회전)** 주변 스캔을 시작합니다.
+Game View 안을 클릭한 뒤 **마우스 우클릭을 누른 채 바닥을 바라보며 `W/A/S/D`로 살짝 움직여 보세요.** 노란색 반투명 평면이 바로 나타납니다!
+
+![XR Simulation 평면 인식 실행 화면](images/04_plane_detected_runtime.png)
 
 ---
 
-## 4. 클래스 구조 및 핵심 스크립트 (`Assets/Scripts/ARPlanePlacementApp.cs`)
+## 2단계. 화면 터치로 평면 위 큐브 배치하기 (`ARRaycastManager` + `ObjectPlacer.cs`)
 
-- `TogglePlanesButton`의 Inspector **`On Click ()`** 에 `ARPlanePlacementApp.TogglePlanes()`, `ClearObjectsButton`의 **`On Click ()`** 에 `ARPlanePlacementApp.ClearObjects()`를 직접 연결한다.
+### 2-1. `ARRaycastManager` = 손가락 끝의 보이지 않는 레이저 포인터
+일반 게임의 `Physics.Raycast`는 콜라이더가 있는 게임 오브젝트에만 부딪히지만, **`ARRaycastManager.Raycast()`** 는 **AR이 인식한 현실 바닥·벽을 향해 레이저를 쏘아 정확한 3D 위치(`Pose`)를 계산**합니다.
+
+- **`TrackableType.PlaneWithinPolygon`** : 실제로 인식된 평면 경계 안쪽을 터치했을 때만 맞게 합니다. *(무한 평면 옵션을 쓰면 허공에도 물건이 둥둥 떠버립니다.)*
+- **`Pointer.current`** (New Input System) : PC 마우스 클릭과 스마트폰 터치를 **코드 한 줄로 동시에** 처리합니다.
+- **`IsPointerOverUI()`** : UI 버튼을 눌렀을 때 버튼 뒤의 바닥에 큐브가 같이 생기는 실수를 막아줍니다.
+
+### 2-2. 배치용 프리팹 & `ObjectPlacer.cs` 작성하기
+1. `Assets/Prefabs/PlacedObject.prefab` 준비 (바닥에 절반이 파묻히지 않도록 큐브 크기를 `0.15`로 두고 자식 메쉬를 `Y = 0.075` 위로 올려둡니다.)
+2. `XR Origin`에 **`AR Raycast Manager`** 컴포넌트 추가
+3. 빈 오브젝트 `ARPlacementApp`에 아래 **`Assets/Scripts/ObjectPlacer.cs`** 부착 (`raycastManager`, `objectPrefab` 연결)
+4. 하단 `ClearObjectsButton`의 Inspector **`On Click ()`** 에 `ObjectPlacer.ClearObjects()` 연결
 
 ```csharp
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
 namespace ARTextbook.Project02
 {
-    public class ARPlanePlacementApp : MonoBehaviour
+    public class ObjectPlacer : MonoBehaviour
     {
-        [SerializeField] private ARPlaneManager planeManager;
         [SerializeField] private ARRaycastManager raycastManager;
         [SerializeField] private GameObject objectPrefab;
-        [SerializeField] private Text statusText;
+
+        // 배치된 오브젝트 개수가 바뀔 때 구독자에게 알림
+        public event Action<int> OnPlacedCountChanged;
 
         private readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
         private readonly List<GameObject> spawned = new List<GameObject>();
-        private bool isPlaneVisible = true;
-        private int floorCount;
-        private int wallCount;
-
-        private void OnEnable()
-        {
-            planeManager.trackablesChanged.AddListener(OnPlanesChanged);
-            UpdateUI();
-        }
-
-        private void OnDisable()
-        {
-            planeManager.trackablesChanged.RemoveListener(OnPlanesChanged);
-        }
 
         private void Update()
         {
@@ -166,7 +95,74 @@ namespace ARTextbook.Project02
 
             Pose pose = hits[0].pose;
             spawned.Add(Instantiate(objectPrefab, pose.position, pose.rotation));
-            UpdateUI();
+            OnPlacedCountChanged?.Invoke(spawned.Count);
+        }
+
+        // ClearObjectsButton의 Inspector OnClick()에 연결
+        public void ClearObjects()
+        {
+            for (int i = 0; i < spawned.Count; i++) Destroy(spawned[i]);
+            spawned.Clear();
+            OnPlacedCountChanged?.Invoke(spawned.Count);
+        }
+
+        private bool IsPointerOverUI()
+        {
+            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
+                return EventSystem.current.IsPointerOverGameObject(Touchscreen.current.primaryTouch.touchId.ReadValue());
+            return EventSystem.current.IsPointerOverGameObject();
+        }
+    }
+}
+```
+
+이제 Play(▶) 상태에서 노란색 평면 위를 **좌클릭(또는 터치)** 하면 큐브가 바닥 위에 딱 맞게 올라가고, `CLEAR` 버튼으로 한 번에 지울 수 있습니다!
+
+![AR Raycast로 평면 위 오브젝트 배치 완료 화면](images/05_object_placed_runtime.png)
+
+---
+
+## 3단계. 바닥·벽 개수 세고 평면 숨기기 (`trackablesChanged` + `PlaneController.cs`)
+
+### 3-1. `trackablesChanged` 와 `PlaneAlignment`
+AR Foundation 6에서는 새 평면이 생기거나 크기가 바뀔 때마다 **`planeManager.trackablesChanged`** 이벤트가 호출됩니다. *(구버전 `planesChanged`는 폐기되어 쓰지 않습니다.)*
+그리고 각 평면은 **`plane.alignment`** 값으로 바닥인지 벽인지 스스로 알려줍니다.
+
+| `PlaneAlignment` 값 | 의미 | 예시 |
+| :--- | :--- | :--- |
+| `HorizontalUp` | 위를 향한 수평면 | **바닥, 책상, 테이블** |
+| `HorizontalDown` | 아래를 향한 수평면 | **천장** |
+| `Vertical` | 수직면 | **벽면, 문, 칠판** |
+
+### 3-2. `Assets/Scripts/PlaneController.cs` 작성하기
+평면 관리와 숨기기 토글을 담당하는 **`PlaneController.cs`** 를 `ARPlacementApp`에 붙이고 `planeManager`를 연결합니다.
+하단 `TogglePlanesButton`의 Inspector **`On Click ()`** 에는 `PlaneController.TogglePlanes()`를 연결합니다.
+
+```csharp
+using System;
+using UnityEngine;
+using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.ARSubsystems;
+
+namespace ARTextbook.Project02
+{
+    public class PlaneController : MonoBehaviour
+    {
+        [SerializeField] private ARPlaneManager planeManager;
+
+        // 바닥(floor), 벽(wall) 개수가 바뀔 때 구독자에게 알림
+        public event Action<int, int> OnPlaneCountChanged;
+
+        private bool isPlaneVisible = true;
+
+        private void OnEnable()
+        {
+            planeManager.trackablesChanged.AddListener(OnPlanesChanged);
+        }
+
+        private void OnDisable()
+        {
+            planeManager.trackablesChanged.RemoveListener(OnPlanesChanged);
         }
 
         private void OnPlanesChanged(ARTrackablesChangedEventArgs<ARPlane> args)
@@ -174,14 +170,15 @@ namespace ARTextbook.Project02
             for (int i = 0; i < args.added.Count; i++)
                 args.added[i].gameObject.SetActive(isPlaneVisible);
 
-            floorCount = 0;
-            wallCount = 0;
+            int floorCount = 0;
+            int wallCount = 0;
             foreach (ARPlane plane in planeManager.trackables)
             {
                 if (plane.alignment == PlaneAlignment.HorizontalUp) floorCount++;
                 else if (plane.alignment == PlaneAlignment.Vertical) wallCount++;
             }
-            UpdateUI();
+
+            OnPlaneCountChanged?.Invoke(floorCount, wallCount);
         }
 
         // TogglePlanesButton의 Inspector OnClick()에 연결
@@ -191,25 +188,92 @@ namespace ARTextbook.Project02
             foreach (ARPlane plane in planeManager.trackables)
                 plane.gameObject.SetActive(isPlaneVisible);
         }
+    }
+}
+```
 
-        // ClearObjectsButton의 Inspector OnClick()에 연결
-        public void ClearObjects()
+---
+
+## 4단계. C# 이벤트로 UI 분리하기 (`event Action` vs `event Func` + `StatusUI.cs`)
+
+### ☕ 잠깐! 왜 `ObjectPlacer`와 `PlaneController`에 `Text` UI를 직접 넣지 않았을까요?
+한 클래스에 평면 계산 + 물건 배치 + UI 텍스트까지 다 넣으면 코드가 금방 길어지고 수정하기 어려워집니다.
+대신 **유튜브 채널 구독과 알림종**처럼 연결하면 클래스가 깔끔하게 나뉩니다!
+
+- **`PlaneController` / `ObjectPlacer` (발행자)** : 숫자가 바뀔 때 `OnPlaneCountChanged?.Invoke(...)`로 **알림만 발송**합니다. UI가 화면에 있는지 없는지 전혀 몰라도 됩니다.
+- **`StatusUI` (구독자)** : **`OnEnable()`** 에서 `+=` 로 구독해 두었다가 알림이 오면 텍스트만 바꾸고, **`OnDisable()`** 에서 반드시 `-=` 로 구독을 해제합니다.
+
+### `event Action` vs `event Func` 한눈에 비교
+
+| 구분 | `event Action<T>` | `event Func<T, TResult>` |
+| :--- | :--- | :--- |
+| **반환값** | 없음 (`void`) | **있음** *(맨 마지막 타입이 반환 타입, 예: `Func<int, bool>`)* |
+| **일상 비유** | *"바닥 개수 바뀌었어요!"* *(일방 알림)* | *"지금 배치해도 될까요?"* → `true`/`false` *(질문 후 답변 받기)* |
+| **실무 용도** | UI 갱신, 효과음 재생 등 **대부분의 이벤트** | 외부 조건 검사·값 계산 콜백 |
+
+> **⚠️ 왜 `event`에는 거의 항상 `Action`을 쓸까요?**
+> 구독자가 2명 이상 붙어 있을 때 `Func`를 호출하면 **맨 마지막 구독자의 반환값만 남고 앞선 구독자의 반환값은 버려집니다.** 따라서 여러 곳이 구독할 수 있는 이벤트에는 `event Action`을 쓰는 것이 정석입니다.
+
+### 전체 연결 구조 & `Assets/Scripts/StatusUI.cs`
+
+```mermaid
+flowchart LR
+    Tog["TogglePlanesButton (OnClick)"] -->|"TogglePlanes()"| PC["PlaneController.cs"]
+    Clr["ClearObjectsButton (OnClick)"] -->|"ClearObjects()"| OP["ObjectPlacer.cs"]
+    Tap["화면 터치 (Pointer)"] --> OP
+    PC -->|"event Action<int, int>"| UI["StatusUI.cs"]
+    OP -->|"event Action<int>"| UI
+```
+
+![Game View UI 레이아웃](images/02_plane_game_view.png)
+
+상단 `StatusPanel`에 **`StatusUI.cs`** 를 붙이고 `planeController`, `objectPlacer`, `statusText`를 드래그해 연결합니다.
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ARTextbook.Project02
+{
+    public class StatusUI : MonoBehaviour
+    {
+        [SerializeField] private PlaneController planeController;
+        [SerializeField] private ObjectPlacer objectPlacer;
+        [SerializeField] private Text statusText;
+
+        private int floorCount;
+        private int wallCount;
+        private int placedCount;
+
+        private void OnEnable()
         {
-            for (int i = 0; i < spawned.Count; i++) Destroy(spawned[i]);
-            spawned.Clear();
-            UpdateUI();
+            planeController.OnPlaneCountChanged += HandlePlaneCountChanged;
+            objectPlacer.OnPlacedCountChanged += HandlePlacedCountChanged;
+            RefreshText();
         }
 
-        private bool IsPointerOverUI()
+        private void OnDisable()
         {
-            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
-                return EventSystem.current.IsPointerOverGameObject(Touchscreen.current.primaryTouch.touchId.ReadValue());
-            return EventSystem.current.IsPointerOverGameObject();
+            planeController.OnPlaneCountChanged -= HandlePlaneCountChanged;
+            objectPlacer.OnPlacedCountChanged -= HandlePlacedCountChanged;
         }
 
-        private void UpdateUI()
+        private void HandlePlaneCountChanged(int floor, int wall)
         {
-            statusText.text = "Floor: " + floorCount + " | Wall: " + wallCount + " | Placed: " + spawned.Count;
+            floorCount = floor;
+            wallCount = wall;
+            RefreshText();
+        }
+
+        private void HandlePlacedCountChanged(int placed)
+        {
+            placedCount = placed;
+            RefreshText();
+        }
+
+        private void RefreshText()
+        {
+            statusText.text = "Floor: " + floorCount + " | Wall: " + wallCount + " | Placed: " + placedCount;
         }
     }
 }
@@ -217,14 +281,38 @@ namespace ARTextbook.Project02
 
 ---
 
-## 5. 테스트 방법 (XR Simulation)
+## 5단계. 현실 손·가구 뒤에 숨기기 (`AROcclusionManager` — 코드 0줄)
 
-1. `Assets/Scenes/PlaneDetectionScene.unity`를 열고 **Play(▶)** 실행
-2. **주의**: XR Simulation의 `SimulationEnvironmentScanner`는 카메라가 **0.025m 이상 이동하거나 4도 이상 회전해야** 스캔을 시작한다. Play 직후 정지 상태에서는 `Planes: 0`이 정상이다.
-3. Game View 안을 클릭해 포커스를 맞춘 뒤 **마우스 우클릭을 누른 채 바닥을 바라보며 `W/A/S/D`로 살짝 이동**하면, 기본 노란색 반투명 평면(`AR Default Plane`)이 생성되고 상단 `Planes` 수치가 증가한다.
-4. 인식된 평면 위를 **좌클릭**하면 큐브가 평면 위에 정확히 배치되고 `Placed` 수치가 증가한다.
-5. `HIDE PLANES`로 평면 메시를 숨기고, `CLEAR`로 배치된 큐브를 일괄 삭제할 수 있다.
+가상 큐브를 바닥에 놓았는데 내 손을 큐브 앞으로 가져가도 큐브가 손 위에 떠 보이면 어색합니다.
+**오클루전(Occlusion)** 은 현실 물체의 깊이(거리)를 계산해 **가상 물체가 현실 물체 뒤로 자연스럽게 가려지게 만드는 기능**이며, **코드 0줄**로 켤 수 있습니다.
 
-![XR Simulation 평면 인식 실행 화면](images/04_plane_detected_runtime.png)
+1. `XR Origin > Camera Offset > Main Camera` 선택
+2. `Add Component` → **`AR Occlusion Manager`** 추가
+3. 아래 2개 옵션만 설정합니다.
+   - ① **`Environment Depth Mode`** : `Medium` *(성능과 깊이 품질의 균형)*
+   - ② **`Occlusion Preference Mode`** : `Prefer Environment Occlusion`
 
-![AR Raycast로 평면 위 오브젝트 배치 완료 화면](images/05_object_placed_runtime.png)
+![Main Camera Inspector — AR Occlusion Manager 설정](images/06_occlusion_manager_inspector_annotated.png)
+
+*(참고: Depth API를 지원하지 않는 일부 구형 Android 기기에서는 오클루전이 자동 생략됩니다.)*
+
+---
+
+## ✏️ 미니 실습
+
+바닥에 큐브를 **최대 5개까지만** 배치할 수 있도록 `ObjectPlacer.cs`에 제한 조건을 추가해 보세요. (5개가 넘으면 터치해도 더 이상 생성되지 않도록!)
+
+<details>
+<summary>정답 보기</summary>
+
+`ObjectPlacer.cs`의 `HandleTap()` 맨 위(또는 `Instantiate` 직전)에 아래 한 줄을 추가하면 됩니다.
+
+```csharp
+if (spawned.Count >= 5) return;
+```
+
+</details>
+
+---
+
+**다음 시간 예고**: 3강에서는 바닥(`HorizontalUp`) 조건문으로 **로봇 캐릭터 1마리만 배치**하고, 방향키 버튼으로 걸어 다니다가 **현실 벽면에 부딪히면 멈추는** 인터랙션 AR 앱을 만들어 봅니다!
