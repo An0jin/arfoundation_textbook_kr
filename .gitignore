@@ -49,3 +49,6 @@
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local agent instructions (keep local only)
+AGENTS.md
