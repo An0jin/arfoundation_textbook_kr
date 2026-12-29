@@ -32,6 +32,15 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 **바닥(`Horizont
 
 ## 3. 핵심 스크립트 (오브젝트 기준 2파일 구성)
 
+```mermaid
+flowchart LR
+    UI["화면 터치 / D-Pad / Delete 버튼"] --> App["ARCharacterApp (ARCharacterApp.cs)"]
+    App -->|"바닥(HorizontalUp) 터치 시 생성"| P["ARRobot (Player.cs)"]
+    App -->|"방향키 클릭 시 Move(x, z)"| P
+    P -->|"SphereCast 벽면 검사"| Wall["AR Default Plane (Vertical)"]
+    P -->|"IsWalking 갱신"| Anim["Animator (Idle / Walk)"]
+```
+
 ### 3.1 `Assets/Scripts/Player.cs` (`ARRobot.prefab`에 부착)
 
 ```csharp
