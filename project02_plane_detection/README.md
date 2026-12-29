@@ -99,7 +99,44 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 현실 바닥·벽
 
 ---
 
-## 4. 핵심 스크립트 (`Assets/Scripts/ARPlanePlacementApp.cs`)
+## 4. 클래스 구조 및 핵심 스크립트 (오브젝트 기준 2파일 구성)
+
+![ARPlanePlacementApp 클래스 구조](https://mermaid.ink/svg/Zmxvd2NoYXJ0IExSCiAgICBUYXBbU2NyZWVuIFRhcF0gLS0-IEFwcFtBUlBsYW5lUGxhY2VtZW50QXBwXQogICAgRGVsW0NsZWFyQnV0dG9uIC0gRGVsZXRlQnV0dG9uLmNzXSAtLT58Q2xlYXJPYmplY3RzfCBBcHAKICAgIFRvZ1tUb2dnbGVCdXR0b24gT25DbGlja10gLS0-fFRvZ2dsZVBsYW5lc3wgQXBwCiAgICBBcHAgLS0-IFJheVtBUlJheWNhc3RNYW5hZ2VyXQogICAgQXBwIC0tPiBQbGFuZVtBUlBsYW5lTWFuYWdlcl0)
+
+### 4.1 `Assets/Scripts/DeleteButton.cs` (`ClearObjectsButton`에 부착)
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ARTextbook.Project02
+{
+    public class DeleteButton : MonoBehaviour
+    {
+        [SerializeField] private ARPlanePlacementApp placementApp;
+
+        private Button button;
+
+        private void Start()
+        {
+            button = GetComponent<Button>();
+            button.onClick.AddListener(OnClickDelete);
+        }
+
+        private void OnDestroy()
+        {
+            if (button != null) button.onClick.RemoveListener(OnClickDelete);
+        }
+
+        public void OnClickDelete()
+        {
+            placementApp.ClearObjects();
+        }
+    }
+}
+```
+
+### 4.2 `Assets/Scripts/ARPlanePlacementApp.cs` (`ARPlacementApp`에 부착)
 
 ```csharp
 using System.Collections.Generic;
@@ -117,9 +154,6 @@ namespace ARTextbook.Project02
         [SerializeField] private ARPlaneManager planeManager;
         [SerializeField] private ARRaycastManager raycastManager;
         [SerializeField] private GameObject objectPrefab;
-        [SerializeField] private Button togglePlanesButton;
-        [SerializeField] private Text togglePlanesButtonText;
-        [SerializeField] private Button clearObjectsButton;
         [SerializeField] private Text statusText;
 
         private readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
@@ -130,30 +164,24 @@ namespace ARTextbook.Project02
 
         private void Start()
         {
-            togglePlanesButton.onClick.AddListener(OnClickTogglePlanes);
-            clearObjectsButton.onClick.AddListener(OnClickClearObjects);
             planeManager.trackablesChanged.AddListener(OnPlanesChanged);
             UpdateUI();
         }
 
         private void OnDestroy()
         {
-            togglePlanesButton.onClick.RemoveListener(OnClickTogglePlanes);
-            clearObjectsButton.onClick.RemoveListener(OnClickClearObjects);
             planeManager.trackablesChanged.RemoveListener(OnPlanesChanged);
         }
 
         private void Update()
         {
-            HandlePlacementTap();
+            HandleTap();
         }
 
-        private void HandlePlacementTap()
+        private void HandleTap()
         {
             Pointer pointer = Pointer.current;
             if (pointer == null || !pointer.press.wasPressedThisFrame || IsPointerOverUI()) return;
-
-            // 인식된 평면 다각형 내부를 터치했을 때만 배치
             if (!raycastManager.Raycast(pointer.position.ReadValue(), hits, TrackableType.PlaneWithinPolygon)) return;
 
             Pose pose = hits[0].pose;
@@ -176,15 +204,16 @@ namespace ARTextbook.Project02
             UpdateUI();
         }
 
-        public void OnClickTogglePlanes()
+        // TogglePlanesButton의 OnClick()에 연결
+        public void TogglePlanes()
         {
             isPlaneVisible = !isPlaneVisible;
             foreach (ARPlane plane in planeManager.trackables)
                 plane.gameObject.SetActive(isPlaneVisible);
-            UpdateUI();
         }
 
-        public void OnClickClearObjects()
+        // DeleteButton에서 호출
+        public void ClearObjects()
         {
             for (int i = 0; i < spawned.Count; i++) Destroy(spawned[i]);
             spawned.Clear();
@@ -200,8 +229,6 @@ namespace ARTextbook.Project02
 
         private void UpdateUI()
         {
-            if (isPlaneVisible) togglePlanesButtonText.text = "HIDE PLANES";
-            else togglePlanesButtonText.text = "SHOW PLANES";
             statusText.text = "Floor: " + floorCount + " | Wall: " + wallCount + " | Placed: " + spawned.Count;
         }
     }

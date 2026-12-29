@@ -315,9 +315,6 @@ MonoBehaviour:
   planeManager: {fileID: 146632668}
   raycastManager: {fileID: 146632667}
   objectPrefab: {fileID: 5255552489326103593, guid: e5f9c05d9dc3233429cec8a3862768ef, type: 3}
-  togglePlanesButton: {fileID: 778423136}
-  togglePlanesButtonText: {fileID: 708590002}
-  clearObjectsButton: {fileID: 1389055215}
   statusText: {fileID: 1779288591}
 --- !u!4 &296722587
 Transform:
@@ -864,7 +861,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 778423134}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 296722586}
+        m_TargetAssemblyTypeName: ARTextbook.Project02.ARPlanePlacementApp, Assembly-CSharp
+        m_MethodName: TogglePlanes
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &1056231946
 GameObject:
   m_ObjectHideFlags: 0
@@ -1120,6 +1129,7 @@ GameObject:
   - component: {fileID: 1389055214}
   - component: {fileID: 1389055213}
   - component: {fileID: 1389055215}
+  - component: {fileID: 1389055216}
   m_Layer: 0
   m_Name: ClearObjectsButton
   m_TagString: Untagged
@@ -1230,6 +1240,19 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1389055216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1389055211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 915a5d8d8d118054fbce3107e079727a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project02.DeleteButton
+  placementApp: {fileID: 296722586}
 --- !u!1 &1574222257
 GameObject:
   m_ObjectHideFlags: 0

@@ -474,7 +474,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 376917693}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 2114727816}
+        m_TargetAssemblyTypeName: ARTextbook.Project01.ARCameraApp, Assembly-CSharp
+        m_MethodName: CapturePhoto
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &390523540
 GameObject:
   m_ObjectHideFlags: 0
@@ -826,7 +838,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 879041404}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 2114727816}
+        m_TargetAssemblyTypeName: ARTextbook.Project01.ARCameraApp, Assembly-CSharp
+        m_MethodName: SwitchCamera
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &1064625939
 GameObject:
   m_ObjectHideFlags: 0
@@ -1444,8 +1468,6 @@ MonoBehaviour:
   arSession: {fileID: 1380149964}
   arCameraManager: {fileID: 199531982}
   uiCanvas: {fileID: 1760605519}
-  captureButton: {fileID: 376917695}
-  switchCameraButton: {fileID: 879041406}
   previewThumbnail: {fileID: 853075453}
   statusText: {fileID: 1142061735}
 --- !u!4 &2114727817

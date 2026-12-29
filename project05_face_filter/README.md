@@ -16,12 +16,7 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 각 버튼 오브�
 
 클래스가 2개(`ColorButton`, `ARFaceFilterApp`)로 나뉘므로, 오브젝트별 역할과 호출 흐름을 먼저 도식으로 확인한다.
 
-```mermaid
-flowchart LR
-    Btn["RedButton / BlueButton / ... (ColorButton.cs)"] -->|"클릭 시 SetMaskColor(color, name)"| App["ARFaceFilterApp (ARFaceFilterApp.cs)"]
-    App -->|"trackables 순회 / trackablesChanged 구독"| FM["XR Origin (ARFaceManager)"]
-    FM -->|"MeshRenderer.material.color 변경"| Face["AR Default Face (인식된 얼굴 메시)"]
-```
+![ARFaceFilterApp 클래스 구조](https://mermaid.ink/svg/Zmxvd2NoYXJ0IExSCiAgICBCdG5bNHggQ29sb3IgQnV0dG9ucyAtIENvbG9yQnV0dG9uLmNzXSAtLT58U2V0TWFza0NvbG9yfCBBcHBbQVJGYWNlRmlsdGVyQXBwXQogICAgQXBwIC0tPnx0cmFja2FibGVzQ2hhbmdlZHwgRk1bQVJGYWNlTWFuYWdlcl0KICAgIEZNIC0tPnxtYXRlcmlhbC5jb2xvcnwgRmFjZVtBUiBEZWZhdWx0IEZhY2Vd)
 
 ---
 

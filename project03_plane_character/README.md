@@ -30,16 +30,9 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 **바닥(`Horizont
 
 ---
 
-## 3. 핵심 스크립트 (오브젝트 기준 2파일 구성)
+## 3. 클래스 구조 및 핵심 스크립트 (오브젝트 기준 컴포넌트 분리)
 
-```mermaid
-flowchart LR
-    UI["화면 터치 / D-Pad / Delete 버튼"] --> App["ARCharacterApp (ARCharacterApp.cs)"]
-    App -->|"바닥(HorizontalUp) 터치 시 생성"| P["ARRobot (Player.cs)"]
-    App -->|"방향키 클릭 시 Move(x, z)"| P
-    P -->|"SphereCast 벽면 검사"| Wall["AR Default Plane (Vertical)"]
-    P -->|"IsWalking 갱신"| Anim["Animator (Idle / Walk)"]
-```
+![ARCharacterApp 클래스 구조](https://mermaid.ink/svg/Zmxvd2NoYXJ0IExSCiAgICBUYXBbRmxvb3IgVGFwXSAtLT4gQXBwW0FSQ2hhcmFjdGVyQXBwXQogICAgTW92ZVs0eCBELVBhZCAtIE1vdmVCdXR0b24uY3NdIC0tPnxNb3ZlUGxheWVyIGRpcnwgQXBwCiAgICBEZWxbRGVsZXRlQnV0dG9uIC0gRGVsZXRlQnV0dG9uLmNzXSAtLT58RGVsZXRlUGxheWVyfCBBcHAKICAgIEFwcCAtLT58U3Bhd24gLyBNb3ZlIC8gRGVsZXRlfCBQW0FSUm9ib3QgLSBQbGF5ZXIuY3NdCiAgICBQIC0tPnxTcGhlcmVDYXN0fCBXYWxsW0FSUGxhbmUgVmVydGljYWxdCiAgICBQIC0tPnxJc1dhbGtpbmd8IEFuaW1bQW5pbWF0b3Jd)
 
 ### 3.1 `Assets/Scripts/Player.cs` (`ARRobot.prefab`에 부착)
 
@@ -122,7 +115,74 @@ namespace ARTextbook.Project03
 }
 ```
 
-### 3.2 `Assets/Scripts/ARCharacterApp.cs` (`ARCharacterApp` 매니저에 부착)
+### 3.2 `Assets/Scripts/MoveButton.cs` (방향키 버튼 4개에 각각 부착)
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ARTextbook.Project03
+{
+    public class MoveButton : MonoBehaviour
+    {
+        [SerializeField] private Vector2 direction;
+        [SerializeField] private ARCharacterApp characterApp;
+
+        private Button button;
+
+        private void Start()
+        {
+            button = GetComponent<Button>();
+            button.onClick.AddListener(OnClickMove);
+        }
+
+        private void OnDestroy()
+        {
+            if (button != null) button.onClick.RemoveListener(OnClickMove);
+        }
+
+        public void OnClickMove()
+        {
+            characterApp.MovePlayer(direction);
+        }
+    }
+}
+```
+
+### 3.3 `Assets/Scripts/DeleteButton.cs` (`DeleteButton`에 부착)
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ARTextbook.Project03
+{
+    public class DeleteButton : MonoBehaviour
+    {
+        [SerializeField] private ARCharacterApp characterApp;
+
+        private Button button;
+
+        private void Start()
+        {
+            button = GetComponent<Button>();
+            button.onClick.AddListener(OnClickDelete);
+        }
+
+        private void OnDestroy()
+        {
+            if (button != null) button.onClick.RemoveListener(OnClickDelete);
+        }
+
+        public void OnClickDelete()
+        {
+            characterApp.DeletePlayer();
+        }
+    }
+}
+```
+
+### 3.4 `Assets/Scripts/ARCharacterApp.cs` (`ARCharacterApp` 매니저에 부착)
 
 ```csharp
 using System.Collections.Generic;
@@ -139,11 +199,6 @@ namespace ARTextbook.Project03
     {
         [SerializeField] private ARRaycastManager raycastManager;
         [SerializeField] private Player playerPrefab;
-        [SerializeField] private Button upButton;
-        [SerializeField] private Button downButton;
-        [SerializeField] private Button leftButton;
-        [SerializeField] private Button rightButton;
-        [SerializeField] private Button deleteButton;
         [SerializeField] private Text statusText;
 
         private readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
@@ -151,21 +206,7 @@ namespace ARTextbook.Project03
 
         private void Start()
         {
-            upButton.onClick.AddListener(OnClickUp);
-            downButton.onClick.AddListener(OnClickDown);
-            leftButton.onClick.AddListener(OnClickLeft);
-            rightButton.onClick.AddListener(OnClickRight);
-            deleteButton.onClick.AddListener(OnClickDelete);
             statusText.text = "Tap floor to spawn player";
-        }
-
-        private void OnDestroy()
-        {
-            upButton.onClick.RemoveListener(OnClickUp);
-            downButton.onClick.RemoveListener(OnClickDown);
-            leftButton.onClick.RemoveListener(OnClickLeft);
-            rightButton.onClick.RemoveListener(OnClickRight);
-            deleteButton.onClick.RemoveListener(OnClickDelete);
         }
 
         private void Update()
@@ -182,7 +223,7 @@ namespace ARTextbook.Project03
             ARPlane plane = hits[0].trackable as ARPlane;
             if (plane == null || plane.alignment != PlaneAlignment.HorizontalUp)
             {
-                statusText.text = "Wall detected - Tap FLOOR only"; // 바닥만 배치 허용
+                statusText.text = "Wall detected - Tap FLOOR only";
                 return;
             }
 
@@ -190,12 +231,14 @@ namespace ARTextbook.Project03
             statusText.text = "Player Spawned";
         }
 
-        public void OnClickUp() { if (currentPlayer != null) currentPlayer.StartMove(0f, 1f); }
-        public void OnClickDown() { if (currentPlayer != null) currentPlayer.StartMove(0f, -1f); }
-        public void OnClickLeft() { if (currentPlayer != null) currentPlayer.StartMove(-1f, 0f); }
-        public void OnClickRight() { if (currentPlayer != null) currentPlayer.StartMove(1f, 0f); }
+        // MoveButton에서 호출
+        public void MovePlayer(Vector2 direction)
+        {
+            if (currentPlayer != null) currentPlayer.StartMove(direction.x, direction.y);
+        }
 
-        public void OnClickDelete()
+        // DeleteButton에서 호출
+        public void DeletePlayer()
         {
             if (currentPlayer == null) return;
             Destroy(currentPlayer.gameObject);

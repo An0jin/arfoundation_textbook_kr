@@ -416,6 +416,7 @@ GameObject:
   - component: {fileID: 659474188}
   - component: {fileID: 659474187}
   - component: {fileID: 659474189}
+  - component: {fileID: 659474190}
   m_Layer: 0
   m_Name: DeleteButton
   m_TagString: Untagged
@@ -526,6 +527,19 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &659474190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 659474185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09d9e75a4a9be6045992efcbfecd6ceb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project03.DeleteButton
+  characterApp: {fileID: 1877349425}
 --- !u!1 &712651355
 GameObject:
   m_ObjectHideFlags: 0
@@ -618,6 +632,7 @@ GameObject:
   - component: {fileID: 984379839}
   - component: {fileID: 984379838}
   - component: {fileID: 984379840}
+  - component: {fileID: 984379841}
   m_Layer: 0
   m_Name: DownButton
   m_TagString: Untagged
@@ -728,6 +743,20 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &984379841
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 984379836}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 370b9dee6ccfffb4384195fd73aa66d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project03.MoveButton
+  direction: {x: 0, y: -1}
+  characterApp: {fileID: 1877349425}
 --- !u!1 &1021467296
 GameObject:
   m_ObjectHideFlags: 0
@@ -1232,6 +1261,7 @@ GameObject:
   - component: {fileID: 1417878438}
   - component: {fileID: 1417878437}
   - component: {fileID: 1417878439}
+  - component: {fileID: 1417878440}
   m_Layer: 0
   m_Name: UpButton
   m_TagString: Untagged
@@ -1342,6 +1372,20 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1417878440
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1417878435}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 370b9dee6ccfffb4384195fd73aa66d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project03.MoveButton
+  direction: {x: 0, y: 1}
+  characterApp: {fileID: 1877349425}
 --- !u!1 &1440198831
 GameObject:
   m_ObjectHideFlags: 0
@@ -1439,6 +1483,7 @@ GameObject:
   - component: {fileID: 1550537847}
   - component: {fileID: 1550537846}
   - component: {fileID: 1550537848}
+  - component: {fileID: 1550537849}
   m_Layer: 0
   m_Name: RightButton
   m_TagString: Untagged
@@ -1549,6 +1594,20 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1550537849
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1550537844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 370b9dee6ccfffb4384195fd73aa66d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project03.MoveButton
+  direction: {x: 1, y: 0}
+  characterApp: {fileID: 1877349425}
 --- !u!1 &1622334136
 GameObject:
   m_ObjectHideFlags: 0
@@ -1740,11 +1799,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project03.ARCharacterApp
   raycastManager: {fileID: 1440198832}
   playerPrefab: {fileID: 8920118448566401333, guid: 8feb5a3c2e093f14a81cca085d2b815b, type: 3}
-  upButton: {fileID: 1417878439}
-  downButton: {fileID: 984379840}
-  leftButton: {fileID: 2078138006}
-  rightButton: {fileID: 1550537848}
-  deleteButton: {fileID: 659474189}
   statusText: {fileID: 1829728865}
 --- !u!4 &1877349426
 Transform:
@@ -1850,6 +1904,7 @@ GameObject:
   - component: {fileID: 2078138005}
   - component: {fileID: 2078138004}
   - component: {fileID: 2078138006}
+  - component: {fileID: 2078138007}
   m_Layer: 0
   m_Name: LeftButton
   m_TagString: Untagged
@@ -1960,6 +2015,20 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &2078138007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2078138002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 370b9dee6ccfffb4384195fd73aa66d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project03.MoveButton
+  direction: {x: -1, y: 0}
+  characterApp: {fileID: 1877349425}
 --- !u!1 &2080563960
 GameObject:
   m_ObjectHideFlags: 0

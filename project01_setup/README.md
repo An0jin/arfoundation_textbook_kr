@@ -146,13 +146,16 @@ URP 환경에서는 카메라 배경 렌더링 피처를 등록해야 실기기�
 
 ---
 
-## 6. 핵심 스크립트 (`Assets/Scripts/ARCameraApp.cs`)
+## 6. 클래스 구조 및 핵심 스크립트 (`Assets/Scripts/ARCameraApp.cs`)
+
+![ARCameraApp 클래스 구조](https://mermaid.ink/svg/Zmxvd2NoYXJ0IExSCiAgICBCdG4xW0NhcHR1cmVCdXR0b24gT25DbGlja10gLS0-IEFwcFtBUkNhbWVyYUFwcF0KICAgIEJ0bjJbU3dpdGNoQ2FtZXJhQnV0dG9uIE9uQ2xpY2tdIC0tPiBBcHAKICAgIEFwcCAtLT4gQ2FtW0FSQ2FtZXJhTWFuYWdlcl0KICAgIEFwcCAtLT4gU2Vzc1tBUlNlc3Npb25d)
+
+- `CaptureButton`의 Inspector `OnClick()`에 `ARCameraApp.CapturePhoto`, `SwitchCameraButton`의 `OnClick()`에 `ARCameraApp.SwitchCamera`를 연결한다.
 
 ```csharp
 using System;
 using System.Collections;
 using System.IO;
-using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
@@ -164,79 +167,61 @@ namespace ARTextbook.Project01
         [SerializeField] private ARSession arSession;
         [SerializeField] private ARCameraManager arCameraManager;
         [SerializeField] private Canvas uiCanvas;
-        [SerializeField] private Button captureButton;
-        [SerializeField] private Button switchCameraButton;
         [SerializeField] private RawImage previewThumbnail;
         [SerializeField] private Text statusText;
 
-        private bool isCapturing;
         private Texture2D lastPhoto;
 
         private void Start()
         {
-            captureButton.onClick.AddListener(OnClickCapture);
-            switchCameraButton.onClick.AddListener(OnClickSwitchCamera);
             previewThumbnail.gameObject.SetActive(false);
             statusText.text = "AR Camera Ready";
         }
 
         private void OnDestroy()
         {
-            captureButton.onClick.RemoveListener(OnClickCapture);
-            switchCameraButton.onClick.RemoveListener(OnClickSwitchCamera);
-            if (lastPhoto != null) Destroy(lastPhoto); // Texture2D 메모리 직접 해제
+            if (lastPhoto != null) Destroy(lastPhoto);
         }
 
-        public void OnClickSwitchCamera()
+        // SwitchCameraButton의 OnClick()에 연결
+        public void SwitchCamera()
         {
             if (arCameraManager.requestedFacingDirection == CameraFacingDirection.User)
             {
                 arCameraManager.requestedFacingDirection = CameraFacingDirection.World;
-                statusText.text = "Camera Requested: Rear (World)";
+                statusText.text = "Camera: Rear (World)";
             }
             else
             {
                 arCameraManager.requestedFacingDirection = CameraFacingDirection.User;
-                statusText.text = "Camera Requested: Front (User)";
+                statusText.text = "Camera: Front (User)";
             }
-
-            arSession.Reset(); // 방향 변경 시 AR 트래킹 재초기화
+            arSession.Reset();
         }
 
-        public void OnClickCapture()
+        // CaptureButton의 OnClick()에 연결
+        public void CapturePhoto()
         {
-            if (isCapturing) return; // 촬영 중 연타 방지
             StartCoroutine(CaptureAndSave());
         }
 
         private IEnumerator CaptureAndSave()
         {
-            isCapturing = true;
-            captureButton.interactable = false;
-
-            uiCanvas.enabled = false; // UI 버튼이 사진에 찍히지 않게 숨김
+            uiCanvas.enabled = false;
             yield return new WaitForEndOfFrame();
             Texture2D photo = ScreenCapture.CaptureScreenshotAsTexture();
             uiCanvas.enabled = true;
 
-            byte[] pngBytes = photo.EncodeToPNG();
             string dir = Path.Combine(Application.persistentDataPath, "Captures");
             Directory.CreateDirectory(dir);
             string fileName = "AR_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".png";
-
-            // 디스크 쓰기는 비동기로 실행해 화면 끊김 방지
-            Task writeTask = File.WriteAllBytesAsync(Path.Combine(dir, fileName), pngBytes);
-            while (!writeTask.IsCompleted) yield return null;
+            File.WriteAllBytes(Path.Combine(dir, fileName), photo.EncodeToPNG());
 
             if (lastPhoto != null) Destroy(lastPhoto);
             lastPhoto = photo;
-
             previewThumbnail.texture = photo;
             previewThumbnail.gameObject.SetActive(true);
             statusText.text = "Saved: " + fileName;
-
-            captureButton.interactable = true;
-            isCapturing = false;
         }
     }
 }
