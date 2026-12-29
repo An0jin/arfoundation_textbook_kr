@@ -315,6 +315,7 @@ MonoBehaviour:
   planeManager: {fileID: 146632668}
   raycastManager: {fileID: 146632667}
   objectPrefab: {fileID: 5255552489326103593, guid: e5f9c05d9dc3233429cec8a3862768ef, type: 3}
+  deleteButton: {fileID: 1389055216}
   statusText: {fileID: 1779288591}
 --- !u!4 &296722587
 Transform:
@@ -1252,7 +1253,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 915a5d8d8d118054fbce3107e079727a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ARTextbook.Project02.DeleteButton
-  placementApp: {fileID: 296722586}
 --- !u!1 &1574222257
 GameObject:
   m_ObjectHideFlags: 0

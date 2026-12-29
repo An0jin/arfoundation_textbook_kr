@@ -13,6 +13,7 @@ namespace ARTextbook.Project02
         [SerializeField] private ARPlaneManager planeManager;
         [SerializeField] private ARRaycastManager raycastManager;
         [SerializeField] private GameObject objectPrefab;
+        [SerializeField] private DeleteButton deleteButton;
         [SerializeField] private Text statusText;
 
         private readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
@@ -21,15 +22,17 @@ namespace ARTextbook.Project02
         private int floorCount;
         private int wallCount;
 
-        private void Start()
+        private void OnEnable()
         {
             planeManager.trackablesChanged.AddListener(OnPlanesChanged);
+            deleteButton.OnClicked += ClearObjects; // 삭제 버튼 이벤트 구독
             UpdateUI();
         }
 
-        private void OnDestroy()
+        private void OnDisable()
         {
             planeManager.trackablesChanged.RemoveListener(OnPlanesChanged);
+            deleteButton.OnClicked -= ClearObjects; // 비활성화 시 반드시 구독 해제
         }
 
         private void Update()
@@ -71,7 +74,7 @@ namespace ARTextbook.Project02
                 plane.gameObject.SetActive(isPlaneVisible);
         }
 
-        // DeleteButton에서 호출
+        // DeleteButton.OnClicked 이벤트가 발생하면 자동 호출
         public void ClearObjects()
         {
             for (int i = 0; i < spawned.Count; i++) Destroy(spawned[i]);
