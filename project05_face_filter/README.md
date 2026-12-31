@@ -33,6 +33,9 @@ Unity `6000.7.0f1` (URP) + AR Foundation `6.7.1` 환경에서 각 버튼 오브�
 - ② **`Color Name`** : 상단 상태 텍스트에 표시할 이름 (`Red`, `Blue`, `Green`, `Gold`)
 - ③ **`Face Filter App`** : 씬의 `ARFaceFilterApp` 오브젝트 드래그 연결
 
+> **💡 `new Color(r, g, b, 1f)` 에서 마지막 숫자는 무엇인가요?**
+> Unity의 `Color`는 빨강(`r`), 초록(`g`), 파랑(`b`), **투명도(`a`, Alpha)** 4개 값(`0~1`)으로 이루어집니다. 마스크는 얼굴이 비쳐 보여야 하므로 `0.65f`(반투명)를 쓰고, 버튼 배경은 선명하게 보이도록 마지막 값만 **`1f` (완전 불투명)** 로 칠합니다.
+
 ![ColorButton Inspector](images/02_color_button_inspector_annotated.png)
 
 ### `Assets/Scripts/ColorButton.cs`
@@ -91,6 +94,10 @@ namespace ARTextbook.Project05
 빈 오브젝트 `ARFaceFilterApp`에 **`ARFaceFilterApp.cs`** 를 붙이고 아래 2개를 연결합니다.
 - ① **`Face Manager`** : `XR Origin`의 `ARFaceManager` 연결
 - ② **`Status Text`** : 상단 `StatusText` 연결
+
+### 코드에서 쓰는 핵심 API 2가지
+- **`faceManager.trackables`** / **`.count`** : 현재 전면 카메라에 잡힌 모든 얼굴(`ARFace`) 목록과 개수입니다.
+- **`mr.material.color`** : 얼굴 오브젝트의 겉면을 그리는 **`MeshRenderer`** 컴포넌트에서 재질(`material`)의 색상만 실시간으로 바꿉니다.
 
 ![ARFaceFilterApp Inspector](images/03_face_filter_app_inspector_annotated.png)
 
@@ -158,7 +165,7 @@ namespace ARTextbook.Project05
 
 ## 4단계. Android 실기기 실행 확인
 
-1. `Assets/Scenes/FaceFilterScene.unity`를 Android 기기로 `Build And Run`합니다.
+1. `Assets/Scenes/FaceFilterScene.unity`를 1강 5단계와 같은 방법으로 **`.apk` 빌드**해 Android 스마트폰에 설치·실행합니다.
 2. 전면 카메라에 얼굴을 비추면 기본 빨간색 반투명 마스크가 얼굴에 밀착됩니다.
 3. 하단 **`RED` / `BLUE` / `GREEN` / `GOLD`** 버튼을 누를 때마다 마스크 색상과 상단 텍스트가 즉시 바뀝니다.
 4. 카메라를 잠시 다른 곳으로 돌렸다가 다시 내 얼굴을 비춰도 **마지막에 고른 색상이 그대로 유지**되는지 확인합니다.

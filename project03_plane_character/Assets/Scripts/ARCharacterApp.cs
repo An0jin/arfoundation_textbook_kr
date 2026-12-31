@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
@@ -14,7 +13,7 @@ namespace ARTextbook.Project03
         [SerializeField] private Player playerPrefab;
         [SerializeField] private Text statusText;
 
-        private readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
+        private List<ARRaycastHit> hits = new List<ARRaycastHit>();
         private Player currentPlayer;
 
         private void Start()
@@ -24,14 +23,15 @@ namespace ARTextbook.Project03
 
         private void Update()
         {
-            if (currentPlayer == null) TrySpawnOnFloor();
-        }
+            if (currentPlayer != null) return;
 
-        private void TrySpawnOnFloor()
-        {
             Pointer pointer = Pointer.current;
-            if (pointer == null || !pointer.press.wasPressedThisFrame || IsPointerOverUI()) return;
-            if (!raycastManager.Raycast(pointer.position.ReadValue(), hits, TrackableType.PlaneWithinPolygon)) return;
+            if (pointer == null || !pointer.press.wasPressedThisFrame) return;
+
+            Vector2 tapPos = pointer.position.ReadValue();
+            if (tapPos.y < Screen.height * 0.2f) return; // ponytail: assumes UI is in bottom 20%; use EventSystem if UI moves
+
+            if (!raycastManager.Raycast(tapPos, hits, TrackableType.PlaneWithinPolygon)) return;
 
             ARPlane plane = hits[0].trackable as ARPlane;
             if (plane == null || plane.alignment != PlaneAlignment.HorizontalUp)
@@ -44,26 +44,17 @@ namespace ARTextbook.Project03
             statusText.text = "Player Spawned";
         }
 
-        // MoveButton에서 호출
         public void MovePlayer(Vector2 direction)
         {
-            if (currentPlayer != null) currentPlayer.StartMove(direction.x, direction.y);
+            if (currentPlayer != null) currentPlayer.Move(direction.x, direction.y);
         }
 
-        // DeleteButton에서 호출
         public void DeletePlayer()
         {
             if (currentPlayer == null) return;
             Destroy(currentPlayer.gameObject);
             currentPlayer = null;
             statusText.text = "Player Deleted - Tap floor";
-        }
-
-        private bool IsPointerOverUI()
-        {
-            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
-                return EventSystem.current.IsPointerOverGameObject(Touchscreen.current.primaryTouch.touchId.ReadValue());
-            return EventSystem.current.IsPointerOverGameObject();
         }
     }
 }

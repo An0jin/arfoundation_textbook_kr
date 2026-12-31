@@ -129,6 +129,10 @@ flowchart LR
 | `World` *(기본값)*       | **후면 카메라** | 스마트폰 뒤쪽 현실 세계가 화면에 그대로 나옴 *(일반 AR 카메라)* |
 | `User`                     | **전면 카메라** | 내 얼굴이 화면에 비치는 **거울 모드**로 동작                |
 
+### 코드에서 처음 나오는 핵심 문법 2가지
+- **`[SerializeField]`** : `private` 변수를 Unity **Inspector 창에 슬롯으로 노출**해 드래그로 연결할 수 있게 해주는 표시입니다.
+- **`arSession.Reset()`** : 카메라 방향이 바뀌었을 때 이전 공간 추적 데이터를 비우고 새 카메라로 AR을 깔끔하게 다시 시작합니다.
+
 ```mermaid
 flowchart LR
     Btn["SwitchCameraButton (OnClick)"] -->|"SwitchCamera()"| Sw["CameraSwitcher.cs"]

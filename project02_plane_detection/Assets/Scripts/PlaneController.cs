@@ -26,8 +26,8 @@ namespace ARTextbook.Project02
 
         private void OnPlanesChanged(ARTrackablesChangedEventArgs<ARPlane> args)
         {
-            for (int i = 0; i < args.added.Count; i++)
-                args.added[i].gameObject.SetActive(isPlaneVisible);
+            foreach (ARPlane plane in args.added)
+                plane.gameObject.SetActive(isPlaneVisible);
 
             int floorCount = 0;
             int wallCount = 0;
